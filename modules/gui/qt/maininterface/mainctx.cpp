@@ -533,10 +533,10 @@ void MainCtx::loadFromSettingsImpl(const bool callSignals)
 
     loadFromSettings(m_lyricsMode, "MainWindow/lyrics-mode", true, this, &MainCtx::lyricsModeChanged);
 
-    loadFromSettings(m_showSeekWaveform, QStringLiteral("Redesign/show-seek-waveform"), true, this, &MainCtx::showSeekWaveformChanged);
-    loadFromSettings(m_showSubtitleTimeline, QStringLiteral("Redesign/show-subtitle-timeline"), false, this, &MainCtx::showSubtitleTimelineChanged);
-    loadFromSettings(m_showMediaMetadata, QStringLiteral("Redesign/show-media-metadata"), false, this, &MainCtx::showMediaMetadataChanged);
-    loadFromSettings(m_showShortcutInOsd, QStringLiteral("Redesign/show-shortcut-osd"), true, this, &MainCtx::showShortcutInOsdChanged);
+    loadFromSettings(m_showSeekWaveform, "Redesign/show-seek-waveform", true, this, &MainCtx::showSeekWaveformChanged);
+    loadFromSettings(m_showSubtitleTimeline, "Redesign/show-subtitle-timeline", false, this, &MainCtx::showSubtitleTimelineChanged);
+    loadFromSettings(m_showMediaMetadata, "Redesign/show-media-metadata", false, this, &MainCtx::showMediaMetadataChanged);
+    loadFromSettings(m_showShortcutInOsd, "Redesign/show-shortcut-osd", true, this, &MainCtx::showShortcutInOsdChanged);
 
     {
         m_pinnedItems.clear();

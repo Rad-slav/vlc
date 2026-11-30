@@ -79,8 +79,42 @@ constexpr VideoPresetDef kVideoPresets[] = {
 
 QString readConfigString(const char* name)
 {
+    if (!config_FindConfig(name))
+        return QString();
     auto raw = vlc::wrap_cptr(config_GetPsz(name));
     return raw ? QString::fromUtf8(raw.get()) : QString();
+}
+
+int64_t readConfigInt(const char* name, int64_t fallback = 0)
+{
+    if (!config_FindConfig(name))
+        return fallback;
+    return config_GetInt(name);
+}
+
+float readConfigFloat(const char* name, float fallback = 0.0f)
+{
+    if (!config_FindConfig(name))
+        return fallback;
+    return config_GetFloat(name);
+}
+
+void writeConfigString(const char* name, const QString& value)
+{
+    if (config_FindConfig(name))
+        config_PutPsz(name, value.toUtf8().constData());
+}
+
+void writeConfigInt(const char* name, int64_t value)
+{
+    if (config_FindConfig(name))
+        config_PutInt(name, value);
+}
+
+void writeConfigFloat(const char* name, float value)
+{
+    if (config_FindConfig(name))
+        config_PutFloat(name, value);
 }
 
 bool filterContains(const QString& chain, const QString& filterName)
@@ -126,9 +160,9 @@ PlayerInspectorController::PlayerInspectorController(qt_intf_t *p_intf, QObject 
 void PlayerInspectorController::loadFromConfig()
 {
     m_subtitleFont = readConfigString("freetype-font");
-    m_subtitleRelSize = static_cast<int>(config_GetInt("freetype-rel-fontsize"));
-    m_subtitleExactSize = static_cast<int>(config_GetInt("freetype-fontsize"));
-    m_subtitleOutline = static_cast<int>(config_GetInt("freetype-outline-thickness"));
+    m_subtitleRelSize = static_cast<int>(readConfigInt("freetype-rel-fontsize", 16));
+    m_subtitleExactSize = static_cast<int>(readConfigInt("freetype-fontsize", 0));
+    m_subtitleOutline = static_cast<int>(readConfigInt("freetype-outline-thickness", 4));
     m_subtitlePreferredLanguage = readConfigString("sub-language");
 
     if (m_intf && m_intf->mainSettings)
@@ -136,7 +170,7 @@ void PlayerInspectorController::loadFromConfig()
 
     const QString aFilter = readConfigString("audio-filter");
     m_equalizerEnabled = filterContains(aFilter, QStringLiteral("equalizer"));
-    m_equalizerPreamp = qBound(-20.0, static_cast<double>(config_GetFloat("equalizer-preamp")), 20.0);
+    m_equalizerPreamp = qBound(-20.0, static_cast<double>(readConfigFloat("equalizer-preamp", 0.0f)), 20.0);
     const QString bandsStr = readConfigString("equalizer-bands");
     const QStringList bandParts = bandsStr.split(QLatin1Char(' '), Qt::SkipEmptyParts);
     for (int i = 0; i < 10 && i < bandParts.size(); ++i)
@@ -149,11 +183,11 @@ void PlayerInspectorController::loadFromConfig()
 
     const QString vFilter = readConfigString("video-filter");
     m_videoAdjustEnabled = filterContains(vFilter, QStringLiteral("adjust"));
-    m_brightness = qBound(0.0, static_cast<double>(config_GetFloat("brightness")), 2.0);
-    m_contrast = qBound(0.0, static_cast<double>(config_GetFloat("contrast")), 2.0);
-    m_saturation = qBound(0.0, static_cast<double>(config_GetFloat("saturation")), 3.0);
-    m_hue = qBound(-180.0, static_cast<double>(config_GetFloat("hue")), 180.0);
-    m_gamma = qBound(0.01, static_cast<double>(config_GetFloat("gamma")), 10.0);
+    m_brightness = qBound(0.0, static_cast<double>(readConfigFloat("brightness", 1.0f)), 2.0);
+    m_contrast = qBound(0.0, static_cast<double>(readConfigFloat("contrast", 1.0f)), 2.0);
+    m_saturation = qBound(0.0, static_cast<double>(readConfigFloat("saturation", 1.0f)), 3.0);
+    m_hue = qBound(-180.0, static_cast<double>(readConfigFloat("hue", 0.0f)), 180.0);
+    m_gamma = qBound(0.01, static_cast<double>(readConfigFloat("gamma", 1.0f)), 10.0);
     if (filterContains(vFilter, QStringLiteral("transform")))
         m_transformType = readConfigString("transform-type");
 }
@@ -228,7 +262,7 @@ void PlayerInspectorController::setSubtitleFont(const QString& font)
     if (m_subtitleFont == font)
         return;
     m_subtitleFont = font;
-    config_PutPsz("freetype-font", font.toUtf8().constData());
+    writeConfigString("freetype-font", font);
     if (m_intf)
         config_SaveConfigFile(m_intf);
     emit subtitleStyleChanged();
@@ -239,7 +273,7 @@ void PlayerInspectorController::setSubtitleRelSize(int relSize)
     if (m_subtitleRelSize == relSize)
         return;
     m_subtitleRelSize = relSize;
-    config_PutInt("freetype-rel-fontsize", relSize);
+    writeConfigInt("freetype-rel-fontsize", relSize);
     if (m_intf)
         config_SaveConfigFile(m_intf);
     emit subtitleStyleChanged();
@@ -252,7 +286,7 @@ void PlayerInspectorController::setSubtitleExactSize(int px)
         return;
     m_subtitleExactSize = clamped;
     if (m_subtitleUseExactSize)
-        config_PutInt("freetype-fontsize", clamped);
+        writeConfigInt("freetype-fontsize", clamped);
     if (m_intf)
         config_SaveConfigFile(m_intf);
     emit subtitleStyleChanged();
@@ -265,7 +299,7 @@ void PlayerInspectorController::setSubtitleUseExactSize(bool useExact)
     m_subtitleUseExactSize = useExact;
     if (m_intf && m_intf->mainSettings)
         m_intf->mainSettings->setValue(QStringLiteral("Redesign/sub-use-exact-size"), useExact);
-    config_PutInt("freetype-fontsize", useExact ? (m_subtitleExactSize > 0 ? m_subtitleExactSize : 28) : 0);
+    writeConfigInt("freetype-fontsize", useExact ? (m_subtitleExactSize > 0 ? m_subtitleExactSize : 28) : 0);
     if (m_intf)
         config_SaveConfigFile(m_intf);
     emit subtitleStyleChanged();
@@ -276,7 +310,7 @@ void PlayerInspectorController::setSubtitleOutline(int thickness)
     if (m_subtitleOutline == thickness)
         return;
     m_subtitleOutline = thickness;
-    config_PutInt("freetype-outline-thickness", thickness);
+    writeConfigInt("freetype-outline-thickness", thickness);
     if (m_intf)
         config_SaveConfigFile(m_intf);
     emit subtitleStyleChanged();
@@ -287,7 +321,7 @@ void PlayerInspectorController::setSubtitlePreferredLanguage(const QString& lang
     if (m_subtitlePreferredLanguage == lang)
         return;
     m_subtitlePreferredLanguage = lang;
-    config_PutPsz("sub-language", lang.toUtf8().constData());
+    writeConfigString("sub-language", lang);
     if (m_intf)
         config_SaveConfigFile(m_intf);
     emit subtitleStyleChanged();
@@ -396,9 +430,9 @@ void PlayerInspectorController::applyEqualizerState(bool saveConfig)
     const QString cfgChain = readConfigString("audio-filter");
     const QString nextCfgChain = updateFilterChain(cfgChain, QStringLiteral("equalizer"), m_equalizerEnabled);
 
-    config_PutFloat("equalizer-preamp", static_cast<float>(m_equalizerPreamp));
-    config_PutPsz("equalizer-bands", bandsUtf8.constData());
-    config_PutPsz("audio-filter", nextCfgChain.toUtf8().constData());
+    writeConfigFloat("equalizer-preamp", static_cast<float>(m_equalizerPreamp));
+    writeConfigString("equalizer-bands", bandsJoined);
+    writeConfigString("audio-filter", nextCfgChain);
 
     if (m_intf && m_intf->p_mainPlayerController)
     {
@@ -487,14 +521,14 @@ void PlayerInspectorController::applyVideoState(bool saveConfig)
     nextCfgChain = updateFilterChain(nextCfgChain, QStringLiteral("adjust"), m_videoAdjustEnabled);
     nextCfgChain = updateFilterChain(nextCfgChain, QStringLiteral("transform"), !m_transformType.isEmpty());
 
-    config_PutPsz("video-filter", nextCfgChain.toUtf8().constData());
-    config_PutFloat("brightness", static_cast<float>(m_brightness));
-    config_PutFloat("contrast", static_cast<float>(m_contrast));
-    config_PutFloat("saturation", static_cast<float>(m_saturation));
-    config_PutFloat("hue", static_cast<float>(m_hue));
-    config_PutFloat("gamma", static_cast<float>(m_gamma));
+    writeConfigString("video-filter", nextCfgChain);
+    writeConfigFloat("brightness", static_cast<float>(m_brightness));
+    writeConfigFloat("contrast", static_cast<float>(m_contrast));
+    writeConfigFloat("saturation", static_cast<float>(m_saturation));
+    writeConfigFloat("hue", static_cast<float>(m_hue));
+    writeConfigFloat("gamma", static_cast<float>(m_gamma));
     if (!m_transformType.isEmpty())
-        config_PutPsz("transform-type", m_transformType.toUtf8().constData());
+        writeConfigString("transform-type", m_transformType);
 
     if (m_intf && m_intf->p_mainPlayerController)
     {
