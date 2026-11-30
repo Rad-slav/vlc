@@ -53,6 +53,7 @@ extern "C" char **environ;
 
 #include <QApplication>
 #include <QDate>
+#include <QFont>
 #include <QMutex>
 #include <QtQuickControls2/QQuickStyle>
 #include <QLoggingCategory>
@@ -909,6 +910,15 @@ static void *Thread( void *obj )
     /* Start the QApplication here */
     QApplication app( argc, argv );
     app.setProperty("initialStyle", app.style()->name());
+
+    {
+        QFont appFont = app.font();
+        QStringList families = appFont.families();
+        if (!families.contains(QStringLiteral("Inter")))
+            families.prepend(QStringLiteral("Inter"));
+        appFont.setFamilies(families);
+        app.setFont(appFont);
+    }
 
     {
         // Install custom translator:

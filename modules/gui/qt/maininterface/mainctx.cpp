@@ -60,6 +60,7 @@
 #include "dialogs/toolbar/controlbar_profile_model.hpp"
 #include "dialogs/help/help.hpp"
 
+#include <QColor>
 #include <QKeyEvent>
 
 #include <QUrl>
@@ -462,6 +463,19 @@ void MainCtx::loadPrefs(const bool callSignals)
     loadFromVLCOption(m_safeArea, "qt-safe-area", &MainCtx::safeAreaChanged);
 
     loadFromVLCOption(m_mouseHideTimeout, "mouse-hide-timeout", &MainCtx::mouseHideTimeoutChanged);
+
+    {
+        auto rawAccent = vlc::wrap_cptr(var_InheritString(p_intf, "qt-accent-color"));
+        const QString loadedAccent = (rawAccent && rawAccent.get()[0] != '\0')
+            ? QString::fromUtf8(rawAccent.get()).trimmed()
+            : QStringLiteral("default");
+        if (m_accentColor != loadedAccent)
+        {
+            m_accentColor = loadedAccent;
+            if (callSignals)
+                emit accentColorChanged();
+        }
+    }
 }
 
 void MainCtx::loadFromSettingsImpl(const bool callSignals)
@@ -728,6 +742,50 @@ void MainCtx::setShowRemainingTime( bool show )
 {
     m_showRemainingTime = show;
     emit showRemainingTimeChanged(show);
+}
+
+QVariantList MainCtx::getAccentPresets() const
+{
+    return {
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("default")}, {QStringLiteral("name"), qtr("VLC Orange")}, {QStringLiteral("hex"), QStringLiteral("#FF8800")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#EF4444")}, {QStringLiteral("name"), qtr("Coral Red")},  {QStringLiteral("hex"), QStringLiteral("#EF4444")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#F59E0B")}, {QStringLiteral("name"), qtr("Amber Gold")}, {QStringLiteral("hex"), QStringLiteral("#F59E0B")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#10B981")}, {QStringLiteral("name"), qtr("Emerald")},    {QStringLiteral("hex"), QStringLiteral("#10B981")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#14B8A6")}, {QStringLiteral("name"), qtr("Teal")},       {QStringLiteral("hex"), QStringLiteral("#14B8A6")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#3B82F6")}, {QStringLiteral("name"), qtr("Sky Blue")},   {QStringLiteral("hex"), QStringLiteral("#3B82F6")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#6366F1")}, {QStringLiteral("name"), qtr("Indigo")},     {QStringLiteral("hex"), QStringLiteral("#6366F1")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#8B5CF6")}, {QStringLiteral("name"), qtr("Violet")},     {QStringLiteral("hex"), QStringLiteral("#8B5CF6")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#EC4899")}, {QStringLiteral("name"), qtr("Rose")},       {QStringLiteral("hex"), QStringLiteral("#EC4899")}},
+    };
+}
+
+void MainCtx::setAccentColor(const QString& color)
+{
+    const QString trimmed = color.trimmed();
+    QString normalized;
+    if (trimmed.isEmpty() || trimmed.compare(QLatin1String("default"), Qt::CaseInsensitive) == 0)
+    {
+        normalized = QStringLiteral("default");
+    }
+    else if (trimmed.compare(QLatin1String("system"), Qt::CaseInsensitive) == 0)
+    {
+        normalized = QStringLiteral("system");
+    }
+    else
+    {
+        const QColor parsed = QColor::fromString(trimmed);
+        if (!parsed.isValid())
+            return;
+        normalized = parsed.name(QColor::HexRgb);
+    }
+
+    if (m_accentColor == normalized)
+        return;
+
+    m_accentColor = normalized;
+    config_PutPsz("qt-accent-color", qtu(normalized));
+    config_SaveConfigFile(p_intf);
+    emit accentColorChanged();
 }
 
 void MainCtx::setGridView(bool asGrid)
