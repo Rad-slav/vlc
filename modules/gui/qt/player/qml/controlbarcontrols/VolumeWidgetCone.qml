@@ -52,13 +52,24 @@ VolumeWidget {
         readonly property color borderColor: root.slider.colorContext.border
         readonly property bool isDark: root.slider.colorContext.palette.isDark
 
-        onVolRatioChanged: coneCanvas.requestPaint()
-        onIsMutedChanged: coneCanvas.requestPaint()
-        onAccentColorChanged: coneCanvas.requestPaint()
-        onBorderColorChanged: coneCanvas.requestPaint()
-        onIsDarkChanged: coneCanvas.requestPaint()
-        onWidthChanged: coneCanvas.requestPaint()
-        onHeightChanged: coneCanvas.requestPaint()
+        function sliceColor(ratio) {
+            if (ratio > coneTrack.volRatio)
+                return coneTrack.isDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.12)
+            if (coneTrack.isMuted)
+                return coneTrack.isDark ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(0, 0, 0, 0.30)
+            if (root._maxvol > 100 && ratio > root._fullvolpos)
+                return coneTrack.negColor
+            const blendEnd = Math.max(0.01, root._fullvolpos * 0.72)
+            if (ratio < blendEnd) {
+                const t = Math.max(0, Math.min(1, ratio / blendEnd))
+                const r0 = 16 / 255.0
+                const g0 = 185 / 255.0
+                const b0 = 129 / 255.0
+                const ac = coneTrack.accentColor
+                return Qt.rgba(r0 + (ac.r - r0) * t, g0 + (ac.g - g0) * t, b0 + (ac.b - b0) * t, 1.0)
+            }
+            return coneTrack.accentColor
+        }
 
         Widgets.AnimatedBackground {
             anchors.fill: parent
@@ -71,90 +82,51 @@ VolumeWidget {
                                                   : Qt.alpha(root.slider.colorContext.visualFocus, 0.0)
         }
 
-        Canvas {
-            id: coneCanvas
-
+        Item {
+            id: coneBody
             anchors.fill: parent
-            antialiasing: true
+            anchors.topMargin: 2
+            anchors.bottomMargin: 2
 
-            onPaint: {
-                const ctx = getContext("2d")
-                ctx.clearRect(0, 0, width, height)
-                if (width <= 4 || height <= 4)
-                    return
+            readonly property real flangeW: Math.max(4, width * 0.10)
+            readonly property real bodyW: Math.max(0, width - flangeW - 3)
+            readonly property int sliceCount: 36
 
-                const padY = 2
-                const tipX = 3
-                const tipHalfH = Math.max(2.0, height * 0.14)
-                const baseW = Math.max(4.0, width * 0.08)
-                const bodyEndX = width - baseW - 2
-                const midY = height / 2.0
-                const topY = padY + 2
-                const botY = height - padY - 2
+            Repeater {
+                model: coneBody.sliceCount
 
-                function traceConePath() {
-                    ctx.beginPath()
-                    // Sideways cone: rounded tip on left, flared base flange on right
-                    ctx.moveTo(tipX, midY - tipHalfH)
-                    ctx.lineTo(bodyEndX, topY)
-                    ctx.lineTo(bodyEndX, padY)
-                    ctx.lineTo(width - 2, padY)
-                    ctx.lineTo(width - 2, height - padY)
-                    ctx.lineTo(bodyEndX, height - padY)
-                    ctx.lineTo(bodyEndX, botY)
-                    ctx.lineTo(tipX, midY + tipHalfH)
-                    ctx.closePath()
-                }
+                delegate: Rectangle {
+                    required property int index
 
-                // 1. Cone track background
-                ctx.save()
-                traceConePath()
-                ctx.fillStyle = coneTrack.isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.10)"
-                ctx.fill()
-                ctx.clip()
+                    readonly property real ratio: index / Math.max(1, coneBody.sliceCount - 1)
+                    readonly property real minH: Math.max(4, coneBody.height * 0.24)
+                    readonly property real maxH: Math.max(minH, coneBody.height * 0.80)
 
-                // 2. Active gradient fill clipped to current volume position
-                const fillW = Math.max(0, Math.min(width, width * coneTrack.volRatio))
-                if (fillW > 0) {
-                    ctx.save()
-                    ctx.beginPath()
-                    ctx.rect(0, 0, fillW, height)
-                    ctx.clip()
+                    x: 2 + (index * coneBody.bodyW / coneBody.sliceCount)
+                    width: Math.max(1.5, (coneBody.bodyW / coneBody.sliceCount) + 0.6)
+                    height: minH + (maxH - minH) * ratio
+                    anchors.verticalCenter: parent.verticalCenter
+                    radius: (index === 0) ? VLCStyle.dp(2, VLCStyle.scale) : 0
+                    color: coneTrack.sliceColor(ratio)
 
-                    if (coneTrack.isMuted) {
-                        ctx.fillStyle = coneTrack.isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(0, 0, 0, 0.28)"
-                    } else {
-                        const grad = ctx.createLinearGradient(0, 0, width, 0)
-                        grad.addColorStop(0.0, "#10B981")
-                        grad.addColorStop(Math.min(0.95, root._fullvolpos * 0.72), coneTrack.accentColor.toString())
-                        if (root._maxvol > 100) {
-                            grad.addColorStop(Math.min(0.98, root._fullvolpos), coneTrack.accentColor.toString())
-                            grad.addColorStop(1.0, coneTrack.negColor.toString())
-                        } else {
-                            grad.addColorStop(1.0, coneTrack.accentColor.toString())
-                        }
-                        ctx.fillStyle = grad
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: (parent.ratio >= 0.34 && parent.ratio <= 0.44)
+                              || (parent.ratio >= 0.58 && parent.ratio <= 0.68)
+                        color: coneTrack.isDark ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(1, 1, 1, 0.55)
                     }
-                    ctx.fillRect(0, 0, fillW, height)
-                    ctx.restore()
                 }
+            }
 
-                // 3. Signature reflective cone bands
-                ctx.fillStyle = coneTrack.isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(255, 255, 255, 0.55)"
-                const s1 = width * 0.34
-                const s2 = width * 0.58
-                const sw = Math.max(3, width * 0.11)
-                ctx.fillRect(s1, 0, sw, height)
-                ctx.fillRect(s2, 0, sw, height)
-                ctx.restore()
-
-                // 4. Crisp outline
-                ctx.save()
-                traceConePath()
-                ctx.lineWidth = 1.2
-                ctx.strokeStyle = coneTrack.isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(0, 0, 0, 0.26)"
-                ctx.stroke()
-                ctx.restore()
+            Rectangle {
+                x: 2 + coneBody.bodyW
+                width: coneBody.flangeW
+                height: coneBody.height
+                anchors.verticalCenter: parent.verticalCenter
+                radius: VLCStyle.dp(2, VLCStyle.scale)
+                color: coneTrack.sliceColor(1.0)
+                border.width: 1
+                border.color: coneTrack.isDark ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(0, 0, 0, 0.22)
             }
         }
     }

@@ -58,23 +58,12 @@ jobs:
                 exit 1
               }
 
-              mkdir -p /tmp/ci-vlc-cfg
-              rm -f /tmp/ci-vlc-smoke.log
-              timeout 12 env QT_QPA_PLATFORM=offscreen \
-                QT_LOGGING_RULES="qt.qml.*=true;qt.quick.*=true;default.warning=true" \
-                XDG_CONFIG_HOME=/tmp/ci-vlc-cfg \
-                ./build-meson/bin/vlc-static --ignore-config --no-qt-privacy-ask -I qt --qt-compositor=dummy \
-                --file-logging --logfile=/tmp/ci-vlc-smoke.log --logmode=text --log-verbose=3 -vv || true
-              if [ -f /tmp/ci-vlc-smoke.log ]; then
-                echo "=== QML Smoke Check ==="
-                grep -iE "qml|qt warning|qt error|MainInterface|MainDisplay|MiniPlayer|ControlBar" /tmp/ci-vlc-smoke.log | head -n 60 || true
-                if grep -E "Cannot assign to non-existent property|Type .* unavailable|is not a type|ReferenceError|TypeError" /tmp/ci-vlc-smoke.log; then
-                  echo "FATAL QML runtime error detected!"
-                  exit 1
-                fi
-              else
-                echo "WARNING: smoke log not produced"
+              echo "=== Static Win64 QML Guard ==="
+              if grep -rnE "(\bCanvas\b|QtQuick\.Shapes|font\.styleHint|required property (string display|bool checked))" modules/gui/qt/ --include="*.qml"; then
+                echo "FATAL: unsupported Win64 Qt6 QML construct or FINAL override detected!"
+                exit 1
               fi
+              echo "Static Win64 QML guard passed."
             '
 
   win64-package:

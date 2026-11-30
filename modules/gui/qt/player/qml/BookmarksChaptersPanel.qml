@@ -144,10 +144,9 @@ FocusScope {
                 T.ScrollBar.vertical: Widgets.ScrollBarExt {}
 
                 delegate: T.AbstractButton {
-                    required property int index
-                    required property string display
-                    required property bool checked
-                    required property var time
+                    readonly property bool isCurrentChapter: Boolean(model.checked)
+                    readonly property string chapterTitle: model.display ?? ""
+                    readonly property var chapterTime: model.time
 
                     width: ListView.view.width - VLCStyle.dp(6, VLCStyle.scale)
                     height: VLCStyle.dp(36, VLCStyle.scale)
@@ -156,9 +155,9 @@ FocusScope {
 
                     background: Rectangle {
                         radius: VLCStyle.radius_normal
-                        color: checked ? theme.accent.alpha(0.16)
-                                       : (parent.hovered ? theme.bg.secondary : "transparent")
-                        border.width: checked ? VLCStyle.dp(1, VLCStyle.scale) : 0
+                        color: isCurrentChapter ? theme.accent.alpha(0.16)
+                                                : (parent.hovered ? theme.bg.secondary : "transparent")
+                        border.width: isCurrentChapter ? VLCStyle.dp(1, VLCStyle.scale) : 0
                         border.color: theme.accent
                     }
 
@@ -170,16 +169,16 @@ FocusScope {
 
                         T.Label {
                             Layout.fillWidth: true
-                            text: display
+                            text: chapterTitle
                             elide: Text.ElideRight
                             font.family: VLCStyle.fontFamilyUI
                             font.pixelSize: VLCStyle.dp(12, VLCStyle.scale)
-                            font.weight: checked ? Font.DemiBold : Font.Normal
-                            color: checked ? theme.accent : theme.fg.primary
+                            font.weight: isCurrentChapter ? Font.DemiBold : Font.Normal
+                            color: isCurrentChapter ? theme.accent : theme.fg.primary
                         }
 
                         T.Label {
-                            text: time ? time.formatHMS() : ""
+                            text: chapterTime ? chapterTime.formatHMS() : ""
                             font.family: VLCStyle.fontFamilyMono
                             font.pixelSize: VLCStyle.dp(11, VLCStyle.scale)
                             color: theme.fg.secondary

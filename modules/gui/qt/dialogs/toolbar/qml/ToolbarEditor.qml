@@ -203,24 +203,76 @@ Item {
 
                                 property alias count: dndView.count
 
-                                Canvas {
+                                Item {
+                                    id: dashedDropZone
                                     anchors.fill: parent
                                     anchors.margins: VLCStyle.dp(3, VLCStyle.scale)
                                     visible: count === 0
-                                    onVisibleChanged: if (visible) requestPaint()
-                                    onWidthChanged: if (visible) requestPaint()
-                                    onHeightChanged: if (visible) requestPaint()
-                                    onPaint: {
-                                        const ctx = getContext("2d")
-                                        ctx.clearRect(0, 0, width, height)
-                                        if (width < 8 || height < 8)
-                                            return
-                                        ctx.save()
-                                        ctx.setLineDash([4, 4])
-                                        ctx.lineWidth = 1
-                                        ctx.strokeStyle = Qt.alpha(theme.fg.secondary, 0.35).toString()
-                                        ctx.strokeRect(1, 1, width - 2, height - 2)
-                                        ctx.restore()
+                                    clip: true
+
+                                    readonly property color dashColor: Qt.alpha(theme.fg.secondary, 0.35)
+                                    readonly property int dashLen: VLCStyle.dp(4, VLCStyle.scale)
+                                    readonly property int dashGap: VLCStyle.dp(4, VLCStyle.scale)
+                                    readonly property int dashThick: Math.max(1, VLCStyle.dp(1, VLCStyle.scale))
+
+                                    Row {
+                                        anchors.top: parent.top
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        spacing: dashedDropZone.dashGap
+                                        Repeater {
+                                            model: Math.max(0, Math.floor(dashedDropZone.width / Math.max(1, dashedDropZone.dashLen + dashedDropZone.dashGap)))
+                                            Rectangle {
+                                                width: dashedDropZone.dashLen
+                                                height: dashedDropZone.dashThick
+                                                color: dashedDropZone.dashColor
+                                            }
+                                        }
+                                    }
+
+                                    Row {
+                                        anchors.bottom: parent.bottom
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        spacing: dashedDropZone.dashGap
+                                        Repeater {
+                                            model: Math.max(0, Math.floor(dashedDropZone.width / Math.max(1, dashedDropZone.dashLen + dashedDropZone.dashGap)))
+                                            Rectangle {
+                                                width: dashedDropZone.dashLen
+                                                height: dashedDropZone.dashThick
+                                                color: dashedDropZone.dashColor
+                                            }
+                                        }
+                                    }
+
+                                    Column {
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.left: parent.left
+                                        spacing: dashedDropZone.dashGap
+                                        Repeater {
+                                            model: Math.max(0, Math.floor(dashedDropZone.height / Math.max(1, dashedDropZone.dashLen + dashedDropZone.dashGap)))
+                                            Rectangle {
+                                                width: dashedDropZone.dashThick
+                                                height: dashedDropZone.dashLen
+                                                color: dashedDropZone.dashColor
+                                            }
+                                        }
+                                    }
+
+                                    Column {
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.right: parent.right
+                                        spacing: dashedDropZone.dashGap
+                                        Repeater {
+                                            model: Math.max(0, Math.floor(dashedDropZone.height / Math.max(1, dashedDropZone.dashLen + dashedDropZone.dashGap)))
+                                            Rectangle {
+                                                width: dashedDropZone.dashThick
+                                                height: dashedDropZone.dashLen
+                                                color: dashedDropZone.dashColor
+                                            }
+                                        }
                                     }
                                 }
 
