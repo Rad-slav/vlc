@@ -1369,6 +1369,61 @@ FocusScope {
         }
     }
 
+    CompactLibraryDrawer {
+        id: compactLibraryDrawer
+
+        z: 4
+        visible: MainCtx.compactLibraryOpen
+        enabled: visible
+        anchors {
+            left: parent.left
+            top: topBar.bottom
+            bottom: controlBar.top
+            margins: VLCStyle.margin_small
+        }
+    }
+
+    MediaMetadataOverlay {
+        id: mediaMetadataOverlay
+
+        z: 3
+        visible: MainCtx.showMediaMetadata
+        enabled: visible
+        anchors {
+            left: MainCtx.compactLibraryOpen ? compactLibraryDrawer.right : parent.left
+            top: topBar.bottom
+            margins: VLCStyle.margin_normal
+        }
+    }
+
+    PlayerInspectorPanel {
+        id: inspectorPanel
+
+        z: 4
+        visible: MainCtx.inspectorOpen
+        enabled: visible
+        anchors {
+            right: parent.right
+            top: topBar.bottom
+            bottom: controlBar.top
+            margins: VLCStyle.margin_small
+        }
+    }
+
+    BookmarksChaptersPanel {
+        id: bookmarksChaptersPanel
+
+        z: 4
+        visible: MainCtx.bookmarksDrawerOpen
+        enabled: visible
+        anchors {
+            right: parent.right
+            top: topBar.bottom
+            bottom: controlBar.top
+            margins: VLCStyle.margin_small
+        }
+    }
+
     ControlBar {
         id: controlBar
 

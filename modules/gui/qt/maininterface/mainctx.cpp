@@ -49,6 +49,7 @@
 
 #include "playlist/playlist_controller.hpp"
 #include "player/player_controller.hpp"
+#include "player/player_inspector_controller.hpp"
 
 #include "dialogs/dialogs_provider.hpp"
 #include "dialogs/systray/systray.hpp"
@@ -189,6 +190,7 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
     m_search = new SearchCtx(this);
     m_playqueuePanel = new SidePanelCtx(this);
     m_navigationPanel = new SidePanelCtx(this);
+    m_inspectorController = new PlayerInspectorController(p_intf, this);
 
     m_shortcutOsdTimer.setSingleShot(true);
     connect(&m_shortcutOsdTimer, &QTimer::timeout, this, [this]() {
