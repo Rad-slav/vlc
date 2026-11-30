@@ -1,0 +1,109 @@
+name: Build & Test VLC Redesign
+
+on:
+  push:
+    branches:
+      - 'redesign/**'
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-qt-meson:
+    name: Linux Qt6 Meson Build & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build and test with Meson in VideoLAN Debian container
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            registry.videolan.org/vlc-debian-unstable:20260611225331 \
+            bash -lc '
+              set -euxo pipefail
+              git config --global --add safe.directory /work
+              export NCPU=$(nproc)
+              ( cd extras/tools && ./bootstrap && make -j"$NCPU" --output-sync=recurse )
+              export PATH="/work/extras/tools/build/bin:$PATH"
+
+              meson setup build-meson -Dqt=enabled -Dextra_checks=true --errorlogs || {
+                cat build-meson/meson-logs/meson-log.txt || true
+                exit 1
+              }
+              ninja -C build-meson
+
+              export QT_QPA_PLATFORM=offscreen
+              meson test -C build-meson --suite qt --print-errorlogs --max-lines 500 || {
+                cat build-meson/meson-logs/testlog.txt || true
+                exit 1
+              }
+            '
+
+  win64-package:
+    name: Windows 64-bit Cross-Compile & Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build Win64 package in VideoLAN Win64 container
+        run: |
+          mkdir -p "${{ github.workspace }}/ci-artifacts"
+          docker run --rm \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            registry.videolan.org/vlc-debian-win64-posix:20261109074440 \
+            bash -lc '
+              set -euxo pipefail
+              git config --global --add safe.directory /work
+              export NCPU=$(nproc)
+              export VLC_CONTRIB_SHA="$(extras/ci/get-contrib-sha.sh win64)"
+              export VLC_PREBUILT_CONTRIBS_URL="https://artifacts.videolan.org/vlc/win64/vlc-contrib-x86_64-w64-mingw32-${VLC_CONTRIB_SHA}.tar.zst"
+              echo "Resolved contrib SHA: ${VLC_CONTRIB_SHA}"
+              if ! extras/ci/check-url.sh "$VLC_PREBUILT_CONTRIBS_URL"; then
+                echo "Prebuilt contrib URL unavailable, unsetting..."
+                unset VLC_PREBUILT_CONTRIBS_URL
+              fi
+
+              EXTRA_FLAGS="-p -x"
+              if [ -z "${VLC_PREBUILT_CONTRIBS_URL:-}" ]; then
+                EXTRA_FLAGS="-x"
+              fi
+
+              JOBS="$NCPU" extras/package/win32/build.sh -a x86_64 $EXTRA_FLAGS
+              make -C win64 -j"$NCPU" package-win32-zip
+              cp -v win64/vlc-*-win64.zip /work/ci-artifacts/
+              chmod -R a+rwX /work/ci-artifacts
+            '
+
+      - name: Upload Win64 Portable Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: vlc-redesign-win64
+          path: ci-artifacts/vlc-*-win64.zip
+          retention-days: 14
