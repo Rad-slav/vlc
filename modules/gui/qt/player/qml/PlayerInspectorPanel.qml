@@ -770,13 +770,13 @@ FocusScope {
                             Widgets.ButtonExt {
                                 Layout.fillWidth: true
                                 text: {
-                                    if (Player.ABloopState === PlayerController.ABLOOP_STATE_A)
+                                    if (Player.ABloopState === Player.ABLOOP_STATE_A)
                                         return qsTr("Set Loop Point B")
-                                    if (Player.ABloopState === PlayerController.ABLOOP_STATE_B)
+                                    if (Player.ABloopState === Player.ABLOOP_STATE_B)
                                         return qsTr("Clear A-B Loop")
                                     return qsTr("A-B Loop")
                                 }
-                                checked: Player.ABloopState !== PlayerController.ABLOOP_STATE_NONE
+                                checked: Player.ABloopState !== Player.ABLOOP_STATE_NONE
                                 onClicked: Player.toggleABloopState()
                             }
                         }
