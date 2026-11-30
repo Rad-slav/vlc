@@ -683,7 +683,7 @@ QString PlayerInspectorController::bookmarkSettingsKey(const QUrl& url)
 {
     const QByteArray digest = QCryptographicHash::hash(
         url.toString().toUtf8(), QCryptographicHash::Sha1).toHex().left(16);
-    return QStringLiteral("Redesign/Bookmarks/") + QString::fromLatin1(digest);
+    return QStringLiteral("Redesign/Bookmarks/%1").arg(QString::fromLatin1(digest));
 }
 
 void PlayerInspectorController::refreshBookmarksForUrl(const QUrl& url)
@@ -718,7 +718,7 @@ void PlayerInspectorController::addQuickBookmark(const QUrl& url, const QString&
     const qint64 timeMs = now.valid() ? static_cast<qint64>(MS_FROM_VLC_TICK(now.toVLCTick())) : 0;
     const QString timeText = now.valid() ? now.formatHMS() : QStringLiteral("00:00:00");
     const QString finalLabel = label.trimmed().isEmpty()
-        ? QStringLiteral("Bookmark at ") + timeText
+        ? QStringLiteral("Bookmark at %1").arg(timeText)
         : label.trimmed();
 
     QVariantMap item;
@@ -834,7 +834,7 @@ QVariantMap PlayerInspectorController::mediaTechnicalInfo() const
     const QUrl url = pc->getUrl();
     info.insert(QStringLiteral("title"), pc->getTitle().isEmpty() ? pc->getName() : pc->getTitle());
     info.insert(QStringLiteral("source"), url.isLocalFile() ? url.toLocalFile() : url.toString());
-    info.insert(QStringLiteral("speed"), QString::number(pc->getRate(), 'f', 2) + QStringLiteral("x"));
+    info.insert(QStringLiteral("speed"), QStringLiteral("%1x").arg(pc->getRate(), 0, 'f', 2));
     info.insert(QStringLiteral("videoTracks"), pc->getVideoTracks() ? pc->getVideoTracks()->rowCount() : 0);
     info.insert(QStringLiteral("audioTracks"), pc->getAudioTracks() ? pc->getAudioTracks()->rowCount() : 0);
     info.insert(QStringLiteral("subtitleTracks"), pc->getSubtitleTracks() ? pc->getSubtitleTracks()->rowCount() : 0);
