@@ -30,10 +30,10 @@ import VLC.Util
 FocusScope {
     id: resumePanel
 
-    property int maxWidth
+    property int maxWidth: VLCStyle.dp(560, VLCStyle.scale)
 
-    implicitHeight: continueBtn.y + continueBtn.implicitHeight
-    implicitWidth: maxWidth
+    implicitHeight: cardContainer.implicitHeight
+    implicitWidth: cardContainer.implicitWidth
 
     baselineOffset: label.baselineOffset
 
@@ -48,12 +48,15 @@ FocusScope {
     function showResumePanel ()
     {
         resumePanel.visible = true
+        countdownBar.width = Qt.binding(() => cardContainer.width)
+        countdownAnim.restart()
         continueBtn.forceActiveFocus()
         resumeTimeout.start()
     }
 
     function hideResumePanel() {
         resumeTimeout.stop()
+        countdownAnim.stop()
         resumePanel.visible = false
         Player.acknowledgeRestoreCallback()
         hidden()
@@ -61,8 +64,9 @@ FocusScope {
 
     Timer {
         id: resumeTimeout
-        interval: 10000
+        interval: 8000
         onTriggered: {
+            countdownAnim.stop()
             resumePanel.visible = false
             hidden()
         }
@@ -95,107 +99,123 @@ FocusScope {
         hideResumePanel()
     }
 
-    TextMetrics {
-        id: textMetrics
+    Rectangle {
+        id: cardContainer
 
-        font: label.font
-        text: label.text
-    }
+        readonly property int _targetWidth: Math.max(VLCStyle.dp(320, VLCStyle.scale),
+                                                      Math.min(resumePanel.maxWidth > 0 ? resumePanel.maxWidth : VLCStyle.dp(560, VLCStyle.scale),
+                                                               cardLayout.implicitWidth + VLCStyle.margin_large * 2))
 
-    //FIXME use the right xxxLabel class
-    T.Label {
-        id: label
+        implicitWidth: _targetWidth
+        implicitHeight: cardLayout.implicitHeight + VLCStyle.margin_small * 2
+        width: implicitWidth
+        height: implicitHeight
 
-        anchors.topMargin: VLCStyle.margin_small
-        anchors.top: parent.top
-        anchors.left: parent.left
+        radius: VLCStyle.radius_large
+        color: theme.bg.primary.alpha(0.94)
+        border.width: VLCStyle.dp(1, VLCStyle.scale)
+        border.color: theme.border
+        clip: true
 
-        color: theme.fg.primary
-        font.pixelSize: VLCStyle.fontSize_normal
-        font.bold: true
-        wrapMode: Text.Wrap
+        Flow {
+            id: cardLayout
 
-        text: qsTr("Do you want to restart the playback where you left off?")
-    }
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: VLCStyle.margin_large
+            anchors.rightMargin: VLCStyle.margin_large
 
-    Widgets.ButtonExt {
-        id: continueBtn
+            spacing: VLCStyle.margin_small
 
-        anchors.verticalCenter: label.verticalCenter
-        anchors.left: label.right
-        anchors.leftMargin: VLCStyle.margin_xsmall
+            T.Label {
+                id: label
 
-        text: qsTr("Continue")
+                color: theme.fg.primary
+                font.family: VLCStyle.fontFamilyUI
+                font.pixelSize: VLCStyle.fontSize_normal
+                font.weight: Font.DemiBold
+                wrapMode: Text.Wrap
+                height: Math.max(implicitHeight, continueBtn.implicitHeight)
+                verticalAlignment: Text.AlignVCenter
+                width: Math.min(implicitWidth,
+                                Math.max(VLCStyle.dp(180, VLCStyle.scale),
+                                         cardContainer._targetWidth - VLCStyle.margin_large * 2))
 
-        AccessibleCompat.id: "resumeContinueButton"
+                text: qsTr("Do you want to restart the playback where you left off?")
+            }
 
-        font.bold: true
-        color: theme.fg.primary
-        focus: true
-        onClicked: {
-            Player.restorePlaybackPos()
-            hideResumePanel()
+            Row {
+                spacing: VLCStyle.margin_xsmall
+
+                Widgets.ActionButtonPrimary {
+                    id: continueBtn
+
+                    text: qsTr("Continue")
+
+                    AccessibleCompat.id: "resumeContinueButton"
+
+                    font.family: VLCStyle.fontFamilyUI
+                    font.weight: Font.DemiBold
+                    focus: true
+                    onClicked: {
+                        Player.restorePlaybackPos()
+                        hideResumePanel()
+                    }
+
+                    Navigation.parentItem: resumePanel
+                    Navigation.rightItem: closeBtn
+                    Keys.priority: Keys.AfterItem
+                    Keys.onPressed: (event) => continueBtn.Navigation.defaultKeyAction(event)
+                }
+
+                Widgets.ButtonExt {
+                    id: closeBtn
+
+                    text: qsTr("Dismiss")
+
+                    AccessibleCompat.id: "resumeDismissButton"
+
+                    font.family: VLCStyle.fontFamilyUI
+                    font.weight: Font.Medium
+                    color: theme.fg.secondary
+                    onClicked: hideResumePanel()
+
+                    Navigation.parentItem: resumePanel
+                    Navigation.leftItem: continueBtn
+                    Keys.priority: Keys.AfterItem
+                    Keys.onPressed: (event) => closeBtn.Navigation.defaultKeyAction(event)
+                }
+            }
         }
 
-        Navigation.parentItem: resumePanel
-        Navigation.rightItem: closeBtn
-        Keys.priority: Keys.AfterItem
-        Keys.onPressed: (event) =>  continueBtn.Navigation.defaultKeyAction(event)
-    }
+        Rectangle {
+            id: countdownTrack
 
-    Widgets.ButtonExt {
-        id: closeBtn
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: VLCStyle.dp(2, VLCStyle.scale)
+            color: theme.fg.secondary.alpha(0.15)
 
-        anchors.verticalCenter: label.verticalCenter
-        anchors.left: continueBtn.right
+            Rectangle {
+                id: countdownBar
 
-        text: qsTr("Dismiss")
-
-        AccessibleCompat.id: "resumeDismissButton"
-
-        font.bold: true
-        color: theme.fg.primary
-        onClicked: hideResumePanel()
-
-        Navigation.parentItem: resumePanel
-        Navigation.leftItem: continueBtn
-        Keys.priority: Keys.AfterItem
-        Keys.onPressed: (event) => closeBtn.Navigation.defaultKeyAction(event)
-    }
-
-    states: [
-        State {
-            name: "small"
-
-            PropertyChanges {
-                target: label
-
-                width: resumePanel.maxWidth
-            }
-
-            PropertyChanges {
-                target: continueBtn
-
-                anchors.leftMargin: -VLCStyle.margin_xsmall
-            }
-
-            AnchorChanges {
-                target: continueBtn
-
-                anchors.top: label.bottom
-                anchors.verticalCenter: undefined
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
                 anchors.left: parent.left
-            }
+                width: cardContainer.width
+                color: theme.accent
 
-            AnchorChanges {
-                target: closeBtn
-
-                anchors.top: label.bottom
-                anchors.verticalCenter: undefined
+                NumberAnimation {
+                    id: countdownAnim
+                    target: countdownBar
+                    property: "width"
+                    from: cardContainer.width
+                    to: 0
+                    duration: 8000
+                }
             }
         }
-    ]
-
-    state: (textMetrics.width + VLCStyle.margin_xsmall + continueBtn.width + closeBtn.width
-            > maxWidth) ? "small" : ""
+    }
 }

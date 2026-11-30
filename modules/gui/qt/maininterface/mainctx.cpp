@@ -62,6 +62,7 @@
 
 #include <QColor>
 #include <QKeyEvent>
+#include <QKeySequence>
 
 #include <QUrl>
 #include <QDate>
@@ -188,6 +189,15 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
     m_search = new SearchCtx(this);
     m_playqueuePanel = new SidePanelCtx(this);
     m_navigationPanel = new SidePanelCtx(this);
+
+    m_shortcutOsdTimer.setSingleShot(true);
+    connect(&m_shortcutOsdTimer, &QTimer::timeout, this, [this]() {
+        if (!m_lastShortcutOsd.isEmpty())
+        {
+            m_lastShortcutOsd.clear();
+            emit lastShortcutOsdChanged();
+        }
+    });
 
     // getOSInfo();
     QOperatingSystemVersion currentOS = QOperatingSystemVersion::current();
@@ -514,6 +524,11 @@ void MainCtx::loadFromSettingsImpl(const bool callSignals)
 
     loadFromSettings(m_lyricsMode, "MainWindow/lyrics-mode", true, this, &MainCtx::lyricsModeChanged);
 
+    loadFromSettings(m_showSeekWaveform, QStringLiteral("Redesign/show-seek-waveform"), true, this, &MainCtx::showSeekWaveformChanged);
+    loadFromSettings(m_showSubtitleTimeline, QStringLiteral("Redesign/show-subtitle-timeline"), false, this, &MainCtx::showSubtitleTimelineChanged);
+    loadFromSettings(m_showMediaMetadata, QStringLiteral("Redesign/show-media-metadata"), false, this, &MainCtx::showMediaMetadataChanged);
+    loadFromSettings(m_showShortcutInOsd, QStringLiteral("Redesign/show-shortcut-osd"), true, this, &MainCtx::showShortcutInOsdChanged);
+
     const auto colorSchemeIndex = getSettings()->value( "MainWindow/color-scheme-index", 0 ).toInt();
     m_colorScheme->setCurrentIndex(colorSchemeIndex);
 
@@ -565,6 +580,25 @@ void MainCtx::sendHotkey(Qt::Key key , Qt::KeyboardModifiers modifiers)
     QKeyEvent event(QEvent::KeyPress, key, modifiers );
     int vlckey = qtEventToVLCKey(&event);
     var_SetInteger(vlc_object_instance(p_intf), "key-pressed", vlckey);
+
+    if (m_showShortcutInOsd
+        && key != Qt::Key_unknown
+        && key != Qt::Key_Shift
+        && key != Qt::Key_Control
+        && key != Qt::Key_Alt
+        && key != Qt::Key_Meta
+        && key != Qt::Key_AltGr
+        && key != Qt::Key_Super_L
+        && key != Qt::Key_Super_R)
+    {
+        const QString text = QKeySequence(QKeyCombination(modifiers, key)).toString(QKeySequence::NativeText);
+        if (!text.isEmpty())
+        {
+            m_lastShortcutOsd = text;
+            emit lastShortcutOsdChanged();
+            m_shortcutOsdTimer.start(1400);
+        }
+    }
 }
 
 void MainCtx::sendVLCHotkey(int vlcHotkey)
@@ -786,6 +820,104 @@ void MainCtx::setAccentColor(const QString& color)
     config_PutPsz("qt-accent-color", qtu(normalized));
     config_SaveConfigFile(p_intf);
     emit accentColorChanged();
+}
+
+void MainCtx::setInspectorOpen(bool open)
+{
+    if (m_inspectorOpen == open)
+        return;
+    m_inspectorOpen = open;
+    if (open && m_bookmarksDrawerOpen)
+    {
+        m_bookmarksDrawerOpen = false;
+        emit bookmarksDrawerOpenChanged();
+    }
+    emit inspectorOpenChanged();
+}
+
+void MainCtx::setInspectorTab(int tab)
+{
+    const int clamped = qBound(0, tab, 3);
+    if (m_inspectorTab == clamped)
+        return;
+    m_inspectorTab = clamped;
+    emit inspectorTabChanged();
+}
+
+void MainCtx::openInspector(int tab)
+{
+    setInspectorTab(tab);
+    setInspectorOpen(true);
+}
+
+void MainCtx::setBookmarksDrawerOpen(bool open)
+{
+    if (m_bookmarksDrawerOpen == open)
+        return;
+    m_bookmarksDrawerOpen = open;
+    if (open && m_inspectorOpen)
+    {
+        m_inspectorOpen = false;
+        emit inspectorOpenChanged();
+    }
+    emit bookmarksDrawerOpenChanged();
+}
+
+void MainCtx::setCompactLibraryOpen(bool open)
+{
+    if (m_compactLibraryOpen == open)
+        return;
+    m_compactLibraryOpen = open;
+    emit compactLibraryOpenChanged();
+}
+
+void MainCtx::setSettingsOpen(bool open)
+{
+    if (m_settingsOpen == open)
+        return;
+    m_settingsOpen = open;
+    emit settingsOpenChanged();
+}
+
+void MainCtx::setShowSeekWaveform(bool show)
+{
+    if (m_showSeekWaveform == show)
+        return;
+    m_showSeekWaveform = show;
+    getSettings()->setValue(QStringLiteral("Redesign/show-seek-waveform"), show);
+    emit showSeekWaveformChanged();
+}
+
+void MainCtx::setShowSubtitleTimeline(bool show)
+{
+    if (m_showSubtitleTimeline == show)
+        return;
+    m_showSubtitleTimeline = show;
+    getSettings()->setValue(QStringLiteral("Redesign/show-subtitle-timeline"), show);
+    emit showSubtitleTimelineChanged();
+}
+
+void MainCtx::setShowMediaMetadata(bool show)
+{
+    if (m_showMediaMetadata == show)
+        return;
+    m_showMediaMetadata = show;
+    getSettings()->setValue(QStringLiteral("Redesign/show-media-metadata"), show);
+    emit showMediaMetadataChanged();
+}
+
+void MainCtx::setShowShortcutInOsd(bool show)
+{
+    if (m_showShortcutInOsd == show)
+        return;
+    m_showShortcutInOsd = show;
+    getSettings()->setValue(QStringLiteral("Redesign/show-shortcut-osd"), show);
+    if (!show && !m_lastShortcutOsd.isEmpty())
+    {
+        m_lastShortcutOsd.clear();
+        emit lastShortcutOsdChanged();
+    }
+    emit showShortcutInOsdChanged();
 }
 
 void MainCtx::setGridView(bool asGrid)

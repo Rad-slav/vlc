@@ -23,6 +23,7 @@ import QtQuick.Window
 
 
 import VLC.MainInterface
+import VLC.Player
 import VLC.Style
 import VLC.PlayerControls
 import VLC.Playlist
@@ -67,7 +68,7 @@ FocusScope{
 
     // Aliases
 
-    property alias resumeVisible: resumeDialog.visible
+    property bool resumeVisible: false
 
     property alias playlistVisible: playlistButton.checked
 
@@ -192,7 +193,10 @@ FocusScope{
             else
                 right = undefined
 
-            offset += _layoutLine(left, right, offset)
+            const barHeight = _layoutLine(left, right, offset)
+            centerTitleText.y = offset
+            centerTitleText.height = barHeight
+            offset += barHeight
         }
 
         implicitHeight = offset
@@ -241,42 +245,42 @@ FocusScope{
 
         anchors.left: root.left
         anchors.top: root.top
-        anchors.leftMargin:  root._sideMargin
+        anchors.leftMargin: root._sideMargin
 
-        implicitWidth: resumeVisible ? resumeDialog.implicitWidth
-                                     : logoGroup.implicitWidth
-
-        implicitHeight: {
-            if (root.resumeVisible) {
-                // Only if there are multiple lines use `resumeDialog`'s implicit height, otherwise the video
-                // window may get resized by few pixels unnecessarily when `resumeDialog` is no longer visible.
-                if (resumeDialog.implicitHeight >= (logoGroup.implicitHeight + resumeDialog.baselineOffset))
-                    return resumeDialog.implicitHeight
-                else
-                    return logoGroup.implicitHeight
-            } else if (_showTopBar)
-                return logoGroup.implicitHeight
-            else
-                return 0
-        }
+        implicitWidth: logoGroup.implicitWidth
+        implicitHeight: _showTopBar ? logoGroup.implicitHeight : 0
 
         onImplicitHeightChanged: root._layout()
 
-        Item {
+        Row {
             id: logoGroup
 
-            anchors.fill: parent
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: VLCStyle.margin_xsmall
 
-            visible: (root._showTopBar && root.resumeVisible === false)
+            visible: root._showTopBar
 
-            implicitHeight: VLCStyle.icon_banner + VLCStyle.margin_xxsmall * 2
-            implicitWidth: backBtn.implicitWidth + logo.implicitWidth + VLCStyle.margin_xxsmall
+            readonly property string _folderName: {
+                const rawUrl = Player.url ? Player.url.toString() : ""
+                if (!rawUrl.startsWith("file://"))
+                    return ""
+                const lastSlash = rawUrl.lastIndexOf("/")
+                if (lastSlash <= 7)
+                    return ""
+                const dirUrl = rawUrl.substring(0, lastSlash)
+                const dirSlash = dirUrl.lastIndexOf("/")
+                const name = dirSlash >= 0 ? dirUrl.substring(dirSlash + 1) : dirUrl
+                try {
+                    return decodeURIComponent(name)
+                } catch (e) {
+                    return name
+                }
+            }
 
             Widgets.IconToolButton {
                 id: backBtn
 
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
 
                 objectName: "IconToolButton"
                 font.pixelSize: VLCStyle.icon_banner
@@ -288,9 +292,28 @@ FocusScope{
                 focus: true
 
                 Navigation.parentItem: root
-                Navigation.rightItem: menuSelector
+                Navigation.rightItem: compactLibBtn
                 onClicked: root.backRequested()
 
+                onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
+            }
+
+            Widgets.IconToolButton {
+                id: compactLibBtn
+
+                anchors.verticalCenter: parent.verticalCenter
+                font.pixelSize: VLCStyle.icon_banner
+                text: VLCIcons.panel_left
+                description: qsTr("Toggle Compact Library")
+                checked: MainCtx.compactLibraryOpen
+
+                AccessibleCompat.id: "topBarCompactLibraryButton"
+
+                Navigation.parentItem: root
+                Navigation.leftItem: backBtn
+                Navigation.rightItem: bookmarksButton
+
+                onClicked: MainCtx.compactLibraryOpen = !MainCtx.compactLibraryOpen
                 onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
             }
 
@@ -298,36 +321,59 @@ FocusScope{
                 id: logo
 
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.left: backBtn.right
-                anchors.leftMargin: VLCStyle.margin_xxsmall
 
                 color: theme.accent
             }
-        }
 
-        ResumeDialog {
-            id: resumeDialog
+            T.AbstractButton {
+                id: folderChip
 
-            anchors.fill: parent
-            //add aditional margin so it align with menubar text when visible (see MenuBar.qml)
-            anchors.leftMargin: VLCStyle.margin_xsmall
+                anchors.verticalCenter: parent.verticalCenter
+                visible: logoGroup._folderName.length > 0
+                enabled: visible
 
-            maxWidth: ((root.showCSD && !root.pinControls) ? csdDecorations : playlistGroup).x
-                - VLCStyle.applicationHorizontalMargin
-                - VLCStyle.margin_large
+                implicitWidth: folderChipRow.implicitWidth + VLCStyle.margin_small * 2
+                implicitHeight: VLCStyle.dp(26, VLCStyle.scale)
 
-            colorContext.palette: theme.palette
+                hoverEnabled: true
+                onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
+                onClicked: MainCtx.compactLibraryOpen = !MainCtx.compactLibraryOpen
 
-            Navigation.parentItem: rootPlayer
+                T.ToolTip.visible: hovered
+                T.ToolTip.delay: VLCStyle.delayToolTipAppear
+                T.ToolTip.text: qsTr("Open folder files in Compact Library (%1)").arg(logoGroup._folderName)
 
-            onHidden: {
-                if (activeFocus) {
-                    backBtn.forceActiveFocus()
+                background: Rectangle {
+                    radius: VLCStyle.radius_small
+                    color: folderChip.hovered ? theme.bg.secondary : theme.bg.secondary.alpha(0.65)
+                    border.width: VLCStyle.dp(1, VLCStyle.scale)
+                    border.color: folderChip.hovered ? theme.accent.alpha(0.6) : theme.border
                 }
-            }
 
-            onVisibleChanged: {
-                root.requestLockUnlockAutoHide(visible)
+                contentItem: Row {
+                    id: folderChipRow
+                    anchors.centerIn: parent
+                    spacing: VLCStyle.margin_xxsmall
+
+                    Widgets.IconLabel {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: VLCIcons.ic_fluent_folder_open_24_regular
+                        font.pixelSize: VLCStyle.icon_small
+                        color: theme.fg.secondary
+                    }
+
+                    T.Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: logoGroup._folderName
+                        font.family: VLCStyle.fontFamilyUI
+                        font.pixelSize: VLCStyle.dp(12, VLCStyle.scale)
+                        font.weight: Font.Medium
+                        color: theme.fg.primary
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                        width: Math.min(implicitWidth, VLCStyle.dp(150, VLCStyle.scale))
+                    }
+                }
             }
         }
     }
@@ -343,7 +389,9 @@ FocusScope{
         readonly property bool _alignHCenter: _centerX > _leftLimit
                                               && _centerX + centerTitleText.implicitWidth < _rightLimit
 
-        visible: (_showCenterText && root.resumeVisible === false)
+        readonly property bool _canFitCenter: _availableWidth > VLCStyle.dp(120, VLCStyle.scale)
+
+        visible: ((_showCenterText || (!root.pinControls && _canFitCenter)) && root.resumeVisible === false)
 
         enabled: visible
 
@@ -354,7 +402,8 @@ FocusScope{
 
         text: root.title
         color: theme.fg.primary
-        font.pixelSize: VLCStyle.dp(13, VLCStyle.scale)
+        font.family: VLCStyle.fontFamilyUI
+        font.pixelSize: VLCStyle.dp(14, VLCStyle.scale)
         font.weight: Font.DemiBold
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
@@ -383,7 +432,7 @@ FocusScope{
 
         width: root.textWidth - VLCStyle.margin_normal
 
-        visible: !root.pinControls
+        visible: (!root.pinControls && !centerTitleText.visible)
 
         enabled: visible
 
@@ -393,6 +442,7 @@ FocusScope{
         text: root.title
         horizontalAlignment: Text.AlignLeft
         color: theme.fg.primary
+        font.family: VLCStyle.fontFamilyUI
         font.weight: Font.DemiBold
         font.pixelSize: VLCStyle.dp(18, VLCStyle.scale)
         elide: Text.ElideRight
@@ -435,48 +485,46 @@ FocusScope{
         visible: root._showTopBar
 
         Widgets.IconToolButton {
-            id: menuSelector
+            id: bookmarksButton
 
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.showToolbar
-            enabled: visible
-            focus: visible
             font.pixelSize: VLCStyle.icon_banner
-
             width: VLCStyle.bannerButton_width
             height: VLCStyle.bannerButton_height
 
-            text: VLCIcons.more
-            description: qsTr("Menu")
-
-            AccessibleCompat.id: "topBarMenuButton"
-
-            checked: contextMenu.shown
+            text: VLCIcons.bookmark
+            description: qsTr("Bookmarks & Chapters (Ctrl+B)")
+            checked: MainCtx.bookmarksDrawerOpen
+            AccessibleCompat.id: "topBarBookmarksButton"
 
             Navigation.parentItem: root
-            Navigation.leftItem: backBtn
+            Navigation.leftItem: compactLibBtn
+            Navigation.rightItem: pipButton.visible ? pipButton : playlistButton
+
+            onClicked: MainCtx.bookmarksDrawerOpen = !MainCtx.bookmarksDrawerOpen
+            onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
+        }
+
+        Widgets.IconToolButton {
+            id: pipButton
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: Player.hasVideoOutput && MainCtx.canShowVideoPIP
+            enabled: visible
+            font.pixelSize: VLCStyle.icon_banner
+            width: VLCStyle.bannerButton_width
+            height: VLCStyle.bannerButton_height
+
+            text: VLCIcons.window_restore
+            description: qsTr("Picture-in-Picture / Mini Player")
+            AccessibleCompat.id: "topBarPipButton"
+
+            Navigation.parentItem: root
+            Navigation.leftItem: bookmarksButton
             Navigation.rightItem: playlistButton
 
-            onClicked: contextMenu.popup(this.mapToGlobal(0, height))
-
+            onClicked: MainCtx.playerView = false
             onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
-
-            Menus.QmlGlobalMenu {
-                id: contextMenu
-
-                ctx: MainCtx
-
-                onAboutToShow: root.requestLockUnlockAutoHide(true)
-                onAboutToHide: root.requestLockUnlockAutoHide(false)
-            }
-
-            Connections {
-                target: root
-
-                function onForceUnlock() {
-                    contextMenu.close()
-                }
-            }
         }
 
         PlaylistPane.PlaylistToggleButton {
@@ -496,15 +544,173 @@ FocusScope{
             height: VLCStyle.bannerButton_height
 
             plListView: root.plListView
-            
+
             Navigation.parentItem: root
-            Navigation.leftItem: menuSelector.visible ? menuSelector : backBtn
+            Navigation.leftItem: pipButton.visible ? pipButton : bookmarksButton
+            Navigation.rightItem: fullscreenTopButton
 
             onClicked: togglePlaylistVisibility()
 
-            Accessible.onToggleAction:togglePlaylistVisibility()
+            Accessible.onToggleAction: togglePlaylistVisibility()
 
             onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
+        }
+
+        Widgets.IconToolButton {
+            id: fullscreenTopButton
+
+            anchors.verticalCenter: parent.verticalCenter
+            font.pixelSize: VLCStyle.icon_banner
+            width: VLCStyle.bannerButton_width
+            height: VLCStyle.bannerButton_height
+
+            text: (MainCtx.intfMainWindow.visibility === Window.FullScreen)
+                  ? VLCIcons.defullscreen : VLCIcons.fullscreen
+            description: qsTr("Toggle Fullscreen (F11)")
+            AccessibleCompat.id: "topBarFullscreenButton"
+
+            Navigation.parentItem: root
+            Navigation.leftItem: playlistButton
+            Navigation.rightItem: menuSelector
+
+            onClicked: MainCtx.toggleInterfaceFullScreen()
+            onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
+        }
+
+        Widgets.IconToolButton {
+            id: menuSelector
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: true
+            enabled: visible
+            focus: visible
+            font.pixelSize: VLCStyle.icon_banner
+
+            width: VLCStyle.bannerButton_width
+            height: VLCStyle.bannerButton_height
+
+            text: VLCIcons.more
+            description: qsTr("Menu")
+
+            AccessibleCompat.id: "topBarMenuButton"
+
+            checked: quickMenuPopup.visible || contextMenu.shown
+
+            Navigation.parentItem: root
+            Navigation.leftItem: fullscreenTopButton
+
+            onClicked: {
+                if (quickMenuPopup.visible)
+                    quickMenuPopup.close()
+                else
+                    quickMenuPopup.open()
+            }
+
+            onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
+
+            T.Popup {
+                id: quickMenuPopup
+
+                parent: menuSelector
+                x: menuSelector.width - width
+                y: menuSelector.height + VLCStyle.margin_xxsmall
+                width: VLCStyle.dp(220, VLCStyle.scale)
+                padding: VLCStyle.margin_xsmall
+                closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+
+                onOpened: root.requestLockUnlockAutoHide(true)
+                onClosed: root.requestLockUnlockAutoHide(false)
+
+                background: Rectangle {
+                    radius: VLCStyle.radius_large
+                    color: theme.bg.primary.alpha(0.96)
+                    border.width: VLCStyle.dp(1, VLCStyle.scale)
+                    border.color: theme.border
+                }
+
+                contentItem: Column {
+                    spacing: VLCStyle.dp(2, VLCStyle.scale)
+
+                    Widgets.CheckedDelegate {
+                        width: parent.width
+                        text: qsTr("Hide Interface (Ctrl+H)")
+                        checked: MainCtx.minimalView
+                        font.family: VLCStyle.fontFamilyUI
+                        onClicked: {
+                            MainCtx.minimalView = !MainCtx.minimalView
+                            quickMenuPopup.close()
+                        }
+                    }
+
+                    Widgets.CheckedDelegate {
+                        width: parent.width
+                        text: qsTr("Player Inspector")
+                        checked: MainCtx.inspectorOpen
+                        font.family: VLCStyle.fontFamilyUI
+                        onClicked: {
+                            MainCtx.inspectorOpen = !MainCtx.inspectorOpen
+                            quickMenuPopup.close()
+                        }
+                    }
+
+                    Widgets.CheckedDelegate {
+                        width: parent.width
+                        text: qsTr("Bookmarks & Chapters")
+                        checked: MainCtx.bookmarksDrawerOpen
+                        font.family: VLCStyle.fontFamilyUI
+                        onClicked: {
+                            MainCtx.bookmarksDrawerOpen = !MainCtx.bookmarksDrawerOpen
+                            quickMenuPopup.close()
+                        }
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: VLCStyle.dp(1, VLCStyle.scale)
+                        color: theme.border
+                    }
+
+                    Widgets.ButtonExt {
+                        width: parent.width
+                        text: qsTr("Preferences...")
+                        font.family: VLCStyle.fontFamilyUI
+                        color: theme.fg.primary
+                        onClicked: {
+                            quickMenuPopup.close()
+                            MainCtx.settingsOpen = true
+                        }
+                    }
+
+                    Widgets.ButtonExt {
+                        width: parent.width
+                        text: qsTr("Full VLC Menu...")
+                        font.family: VLCStyle.fontFamilyUI
+                        color: theme.fg.secondary
+                        onClicked: {
+                            quickMenuPopup.close()
+                            contextMenu.popup(menuSelector.mapToGlobal(0, menuSelector.height))
+                        }
+                    }
+                }
+            }
+
+            Menus.QmlGlobalMenu {
+                id: contextMenu
+
+                ctx: MainCtx
+
+                onAboutToShow: root.requestLockUnlockAutoHide(true)
+                onAboutToHide: root.requestLockUnlockAutoHide(false)
+            }
+
+            Connections {
+                target: root
+
+                function onForceUnlock() {
+                    quickMenuPopup.close()
+                    contextMenu.close()
+                }
+            }
         }
     }
 }

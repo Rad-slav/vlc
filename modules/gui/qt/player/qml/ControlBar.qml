@@ -44,12 +44,12 @@ T.Pane {
 
     topInset: sliderY
 
-    bottomPadding: VLCStyle.margin_xsmall
+    bottomPadding: VLCStyle.margin_xxsmall
 
     readonly property real sliderY: mapFromItem(contentItem, 0, contentItem.sliderY).y
-    property int textPosition: ControlBar.TimeTextPosition.AboveSlider
+    property int textPosition: ControlBar.TimeTextPosition.LeftRightSlider
     property int identifier: -1
-    property real sliderHeight: VLCStyle.heightBar_xxsmall
+    property real sliderHeight: VLCStyle.dp(8, VLCStyle.scale)
     property real bookmarksHeight: VLCStyle.controlBarBookmarksHeight
     property bool showRemainingTime: true
 
@@ -101,6 +101,8 @@ T.Pane {
 
     TextMetrics {
         id: timeTextMetrics
+        font.family: VLCStyle.fontFamilyMono
+        font.styleHint: Font.Monospace
         font.pixelSize: (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? VLCStyle.fontSize_small
                                                                                        : VLCStyle.fontSize_normal
         text: {
@@ -117,7 +119,7 @@ T.Pane {
     }
 
     contentItem: ColumnLayout {
-        spacing: VLCStyle.margin_xsmall
+        spacing: VLCStyle.margin_xxsmall
 
         readonly property real sliderY: row2.y
 
@@ -282,6 +284,100 @@ T.Pane {
             }
         }
 
+        Rectangle {
+            id: subtitleTimelineStrip
+
+            visible: MainCtx.showSubtitleTimeline && Player.playingState !== Player.PLAYING_STATE_STOPPED
+            Layout.fillWidth: true
+            Layout.leftMargin: VLCStyle.margin_normal
+            Layout.rightMargin: VLCStyle.margin_normal
+            Layout.preferredHeight: visible ? VLCStyle.dp(28, VLCStyle.scale) : 0
+            radius: VLCStyle.radius_small
+            color: theme.bg.secondary.alpha(0.9)
+            border.width: VLCStyle.border
+            border.color: theme.border
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: VLCStyle.margin_xsmall
+                anchors.rightMargin: VLCStyle.margin_xsmall
+                spacing: VLCStyle.margin_xsmall
+
+                T.Label {
+                    text: qsTr("SUB SYNC")
+                    font.family: VLCStyle.fontFamilyMono
+                    font.pixelSize: VLCStyle.fontSize_xsmall
+                    font.bold: true
+                    color: theme.accent
+                }
+
+                Widgets.ButtonExt {
+                    Layout.preferredHeight: VLCStyle.dp(20, VLCStyle.scale)
+                    text: "-100ms"
+                    onClicked: Player.subtitleDelayMS = Player.subtitleDelayMS - 100
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: VLCStyle.dp(6, VLCStyle.scale)
+                        x: Math.max(-parent.width * 0.25, Math.min(parent.width * 0.25, (Player.subtitleDelayMS / 5000.0) * (parent.width * 0.25)))
+
+                        Repeater {
+                            model: 24
+                            Rectangle {
+                                width: Math.max(VLCStyle.dp(10, VLCStyle.scale), (index % 3 === 0 ? 22 : (index % 2 === 0 ? 14 : 18)))
+                                height: VLCStyle.dp(6, VLCStyle.scale)
+                                radius: VLCStyle.dp(2, VLCStyle.scale)
+                                color: (index % 4 === 0) ? theme.accent : theme.fg.secondary.alpha(0.45)
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        property real dragStartX: 0
+                        property int startDelayMs: 0
+                        cursorShape: Qt.SizeHorCursor
+                        onPressed: (mouse) => {
+                            dragStartX = mouse.x
+                            startDelayMs = Player.subtitleDelayMS
+                        }
+                        onPositionChanged: (mouse) => {
+                            if (pressed && width > 0) {
+                                const deltaMs = Math.round(((mouse.x - dragStartX) / width) * 4000)
+                                Player.subtitleDelayMS = Math.max(-10000, Math.min(10000, startDelayMs + deltaMs))
+                            }
+                        }
+                    }
+                }
+
+                T.Label {
+                    text: (Player.subtitleDelayMS >= 0 ? "+" : "") + Player.subtitleDelayMS + " ms"
+                    font.family: VLCStyle.fontFamilyMono
+                    font.pixelSize: VLCStyle.fontSize_small
+                    color: theme.fg.primary
+                }
+
+                Widgets.ButtonExt {
+                    Layout.preferredHeight: VLCStyle.dp(20, VLCStyle.scale)
+                    text: "+100ms"
+                    onClicked: Player.subtitleDelayMS = Player.subtitleDelayMS + 100
+                }
+
+                Widgets.ButtonExt {
+                    Layout.preferredHeight: VLCStyle.dp(20, VLCStyle.scale)
+                    text: qsTr("Reset")
+                    enabled: Player.subtitleDelayMS !== 0
+                    onClicked: Player.subtitleDelayMS = 0
+                }
+            }
+        }
+
         RowLayout {
             id: row2
 
@@ -319,8 +415,8 @@ T.Pane {
 
             identifier: root.identifier
 
-            implicitHeight: MainCtx.pinVideoControls ? VLCStyle.controlLayoutHeightPinned
-                                                     : VLCStyle.controlLayoutHeight
+            implicitHeight: MainCtx.pinVideoControls ? VLCStyle.dp(38, VLCStyle.scale)
+                                                     : VLCStyle.dp(48, VLCStyle.scale)
 
             visible: !model?.empty ?? false
 

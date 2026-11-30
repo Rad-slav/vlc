@@ -1226,6 +1226,7 @@ libqml_module_playercontrols_a_QML = \
 	player/qml/controlbarcontrols/ArtworkInfoWidget.qml \
 	player/qml/controlbarcontrols/AspectRatioWidget.qml \
 	player/qml/controlbarcontrols/AtoBButton.qml \
+	player/qml/controlbarcontrols/AudioTrackButton.qml \
 	player/qml/controlbarcontrols/BackButton.qml \
 	player/qml/controlbarcontrols/BookmarkButton.qml \
 	player/qml/controlbarcontrols/ChapterNextButton.qml \
@@ -1238,6 +1239,7 @@ libqml_module_playercontrols_a_QML = \
 	player/qml/controlbarcontrols/FramePrevButton.qml \
 	player/qml/controlbarcontrols/FullscreenButton.qml \
 	player/qml/controlbarcontrols/InfoButton.qml \
+	player/qml/controlbarcontrols/InspectorButton.qml \
 	player/qml/controlbarcontrols/LangButton.qml \
 	player/qml/controlbarcontrols/LoopButton.qml \
 	player/qml/controlbarcontrols/MenuButton.qml \
@@ -1245,6 +1247,7 @@ libqml_module_playercontrols_a_QML = \
 	player/qml/controlbarcontrols/NavigationWidget.qml \
 	player/qml/controlbarcontrols/NextButton.qml \
 	player/qml/controlbarcontrols/OpenButton.qml \
+	player/qml/controlbarcontrols/PipButton.qml \
 	player/qml/controlbarcontrols/PlaybackSpeedButton.qml \
 	player/qml/controlbarcontrols/PlayButton.qml \
 	player/qml/controlbarcontrols/PlayerSwitchButton.qml \
@@ -1262,10 +1265,12 @@ libqml_module_playercontrols_a_QML = \
 	player/qml/controlbarcontrols/SnapshotButton.qml \
 	player/qml/controlbarcontrols/SpacerWidget.qml \
 	player/qml/controlbarcontrols/StopButton.qml \
+	player/qml/controlbarcontrols/SubtitleButton.qml \
 	player/qml/controlbarcontrols/TeletextButton.qml \
 	player/qml/controlbarcontrols/TeletextColorButton.qml \
 	player/qml/controlbarcontrols/TeletextWidget.qml \
 	player/qml/controlbarcontrols/VolumeWidget.qml \
+	player/qml/controlbarcontrols/VolumeWidgetCone.qml \
 	player/qml/controlbarcontrols/VolumeWidgetLegacy.qml \
 	player/qml/controlbarcontrols/Fallback.qml
 libqml_module_playercontrols_a_Singleton_QML =

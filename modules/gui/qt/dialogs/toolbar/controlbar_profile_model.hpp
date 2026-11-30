@@ -48,6 +48,7 @@ public:
     {
         EMPTY_STYLE,
         DEFAULT_STYLE,
+        CENTERED_STYLE,
         MINIMALIST_STYLE,
         ONE_LINER_STYLE,
         SIMPLEST_STYLE,

@@ -83,11 +83,11 @@ public:
         PROGRAM_BUTTON,
         NAVIGATION_BOX,
         VOLUME_LEGACY,
-        RESERVED_0X2C,
-        RESERVED_0X2D,
-        RESERVED_0X2E,
-        RESERVED_0X2F,
-        RESERVED_0X30,
+        SUBTITLE_BUTTON,
+        AUDIO_TRACK_BUTTON,
+        INSPECTOR_BUTTON,
+        VOLUME_CONE,
+        PIP_BUTTON,
         RESERVED_0X31,
         RESERVED_0X32,
         RESERVED_0X33,
@@ -111,7 +111,7 @@ public:
     Q_ENUM(ControlType)
 
     static_assert(RESERVED_0X1F == 0x1F, "missaligned");
-    static_assert(RESERVED_0X2C == 0x2C, "missaligned");
+    static_assert(SUBTITLE_BUTTON == 0x2C, "missaligned");
     static_assert(RESERVED_0X3F == 0x3F, "missaligned");
 
     // Basic functionality:

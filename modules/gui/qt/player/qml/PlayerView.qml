@@ -62,6 +62,12 @@ FocusScope {
 
     property bool _keyPressed: false
 
+    readonly property bool _anyDrawerOpen: MainCtx.inspectorOpen
+                                         || MainCtx.bookmarksDrawerOpen
+                                         || MainCtx.compactLibraryOpen
+
+    on_AnyDrawerOpenChanged: lockUnlockAutoHide(_anyDrawerOpen)
+
     // Settings
 
     Accessible.role: Accessible.Client
@@ -77,6 +83,14 @@ FocusScope {
     Keys.onPressed: (event) => {
         if (event.accepted)
             return
+
+        if (!MainCtx.mediaLibraryAvailable
+                && (event.modifiers & Qt.ControlModifier)
+                && event.key === Qt.Key_B) {
+            MainCtx.bookmarksDrawerOpen = !MainCtx.bookmarksDrawerOpen
+            event.accepted = true
+            return
+        }
 
         _keyPressed = true
 
@@ -159,6 +173,20 @@ FocusScope {
         function onAskShow() {
             playerToolbarVisibilityFSM.askShow()
         }
+        function onInspectorOpenChanged() {
+            if (MainCtx.inspectorOpen) {
+                MainCtx.bookmarksDrawerOpen = false
+                if (playlistVisibility.isPlaylistVisible)
+                    MainCtx.playqueuePanel.visible = false
+            }
+        }
+        function onBookmarksDrawerOpenChanged() {
+            if (MainCtx.bookmarksDrawerOpen) {
+                MainCtx.inspectorOpen = false
+                if (playlistVisibility.isPlaylistVisible)
+                    MainCtx.playqueuePanel.visible = false
+            }
+        }
     }
 
 
@@ -168,9 +196,17 @@ FocusScope {
         //playlist
         function onDockedChanged() {
             playlistVisibility.updatePlaylistDocked()
+            if (MainCtx.playqueuePanel.docked && MainCtx.playqueuePanel.visible) {
+                MainCtx.inspectorOpen = false
+                MainCtx.bookmarksDrawerOpen = false
+            }
         }
         function onVisibleChanged() {
             playlistVisibility.updatePlaylistVisible()
+            if (MainCtx.playqueuePanel.docked && MainCtx.playqueuePanel.visible) {
+                MainCtx.inspectorOpen = false
+                MainCtx.bookmarksDrawerOpen = false
+            }
         }
     }
 
@@ -946,16 +982,12 @@ FocusScope {
                  ? rootPlayer.width - playlistpopup.width
                  : rootPlayer.width
 
-        // NOTE: With pinned controls, the top controls are hidden when switching to
-        //       fullScreen. Except when resume is visible
-        visible: (MainCtx.pinVideoControls === false
-                  ||
-                  MainCtx.intfMainWindow.visibility !== Window.FullScreen
-                  ||
-                  resumeVisible)
+        visible: true
+
+        resumeVisible: resumeDialog.visible
 
         focus: true
-        title: Player.title
+        title: Player.title || Player.name
 
         pinControls: MainCtx.pinVideoControls
 
@@ -1273,10 +1305,67 @@ FocusScope {
         id: notif
 
         anchors {
-            bottom: controlBar.top
+            bottom: resumeDialog.visible ? resumeDialog.top : controlBar.top
             left: parent.left
             right: parent.right
             margins: VLCStyle.margin_large
+        }
+    }
+
+    Rectangle {
+        id: shortcutOsdPill
+
+        z: 3
+        visible: MainCtx.showShortcutInOsd && MainCtx.lastShortcutOsd.length > 0
+        anchors {
+            bottom: resumeDialog.visible ? resumeDialog.top : controlBar.top
+            bottomMargin: VLCStyle.margin_small
+            horizontalCenter: parent.horizontalCenter
+        }
+
+        implicitWidth: shortcutOsdLabel.implicitWidth + VLCStyle.margin_large * 2
+        implicitHeight: shortcutOsdLabel.implicitHeight + VLCStyle.margin_xsmall * 2
+        radius: VLCStyle.radius_normal
+        color: windowTheme.bg.primary.alpha(0.88)
+        border.width: VLCStyle.dp(1, VLCStyle.scale)
+        border.color: windowTheme.border
+
+        T.Label {
+            id: shortcutOsdLabel
+            anchors.centerIn: parent
+            text: MainCtx.lastShortcutOsd
+            color: windowTheme.fg.primary
+            font.family: VLCStyle.fontFamilyMono
+            font.pixelSize: VLCStyle.dp(12, VLCStyle.scale)
+            font.weight: Font.Medium
+        }
+    }
+
+    ResumeDialog {
+        id: resumeDialog
+
+        z: 2
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: controlBar.top
+            bottomMargin: VLCStyle.margin_normal
+        }
+
+        maxWidth: Math.min(VLCStyle.dp(580, VLCStyle.scale),
+                           Math.max(VLCStyle.dp(300, VLCStyle.scale),
+                                    rootPlayer.width - VLCStyle.margin_large * 2))
+
+        colorContext.palette: windowTheme.palette
+
+        Navigation.parentItem: rootPlayer
+
+        onHidden: {
+            if (activeFocus)
+                controlBar.forceActiveFocus()
+        }
+
+        onVisibleChanged: {
+            rootPlayer.lockUnlockAutoHide(visible)
         }
     }
 
@@ -1297,13 +1386,9 @@ FocusScope {
         leftPadding: VLCStyle.applicationHorizontalMargin
         bottomPadding: VLCStyle.applicationVerticalMargin + VLCStyle.margin_xsmall
 
-        textPosition: (MainCtx.pinVideoControls)
-                      ? ControlBar.TimeTextPosition.LeftRightSlider
-                      : ControlBar.TimeTextPosition.AboveSlider
+        textPosition: ControlBar.TimeTextPosition.LeftRightSlider
 
-        // hide right text so that it won't overlap with play queue
-        showRemainingTime: (textPosition !== ControlBar.TimeTextPosition.AboveSlider)
-                           || !playlistVisibility.isPlaylistVisible
+        showRemainingTime: true
 
         onStateChanged: {
             if (state === "visible")
