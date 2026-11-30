@@ -49,6 +49,8 @@
 
 #include "playlist/playlist_controller.hpp"
 #include "player/player_controller.hpp"
+#include "player/player_inspector_controller.hpp"
+#include "dialogs/preferences/settings_controller.hpp"
 
 #include "dialogs/dialogs_provider.hpp"
 #include "dialogs/systray/systray.hpp"
@@ -60,7 +62,14 @@
 #include "dialogs/toolbar/controlbar_profile_model.hpp"
 #include "dialogs/help/help.hpp"
 
+#include <QColor>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeyEvent>
+
+#include <utility>
+#include <QKeySequence>
 
 #include <QUrl>
 #include <QDate>
@@ -187,6 +196,17 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
     m_search = new SearchCtx(this);
     m_playqueuePanel = new SidePanelCtx(this);
     m_navigationPanel = new SidePanelCtx(this);
+    m_inspectorController = new PlayerInspectorController(p_intf, this);
+    m_settingsController = new SettingsController(p_intf, this);
+
+    m_shortcutOsdTimer.setSingleShot(true);
+    connect(&m_shortcutOsdTimer, &QTimer::timeout, this, [this]() {
+        if (!m_lastShortcutOsd.isEmpty())
+        {
+            m_lastShortcutOsd.clear();
+            emit lastShortcutOsdChanged();
+        }
+    });
 
     // getOSInfo();
     QOperatingSystemVersion currentOS = QOperatingSystemVersion::current();
@@ -462,6 +482,19 @@ void MainCtx::loadPrefs(const bool callSignals)
     loadFromVLCOption(m_safeArea, "qt-safe-area", &MainCtx::safeAreaChanged);
 
     loadFromVLCOption(m_mouseHideTimeout, "mouse-hide-timeout", &MainCtx::mouseHideTimeoutChanged);
+
+    {
+        auto rawAccent = vlc::wrap_cptr(var_InheritString(p_intf, "qt-accent-color"));
+        const QString loadedAccent = (rawAccent && rawAccent.get()[0] != '\0')
+            ? QString::fromUtf8(rawAccent.get()).trimmed()
+            : QStringLiteral("default");
+        if (m_accentColor != loadedAccent)
+        {
+            m_accentColor = loadedAccent;
+            if (callSignals)
+                emit accentColorChanged();
+        }
+    }
 }
 
 void MainCtx::loadFromSettingsImpl(const bool callSignals)
@@ -499,6 +532,48 @@ void MainCtx::loadFromSettingsImpl(const bool callSignals)
     loadFromSettings(m_albumSections, "MainWindow/album-sections", true, this, &MainCtx::albumSectionsChanged);
 
     loadFromSettings(m_lyricsMode, "MainWindow/lyrics-mode", true, this, &MainCtx::lyricsModeChanged);
+
+    const auto loadBoolSetting = [this, callSignals](bool& variable, const QString& name, bool defaultValue, auto signal) {
+        const bool value = getSettings()->value(name, defaultValue).toBool();
+        if (value == variable)
+            return;
+        variable = value;
+        if (callSignals && signal)
+            (this->*signal)();
+    };
+
+    loadBoolSetting(m_showSeekWaveform, QStringLiteral("Redesign/show-seek-waveform"), true, &MainCtx::showSeekWaveformChanged);
+    loadBoolSetting(m_showSubtitleTimeline, QStringLiteral("Redesign/show-subtitle-timeline"), false, &MainCtx::showSubtitleTimelineChanged);
+    loadBoolSetting(m_showMediaMetadata, QStringLiteral("Redesign/show-media-metadata"), false, &MainCtx::showMediaMetadataChanged);
+    loadBoolSetting(m_showShortcutInOsd, QStringLiteral("Redesign/show-shortcut-osd"), true, &MainCtx::showShortcutInOsdChanged);
+
+    {
+        m_pinnedItems.clear();
+        const QByteArray rawPins = getSettings()->value(QStringLiteral("Redesign/PinnedItemsJson")).toByteArray();
+        const QJsonDocument doc = rawPins.isEmpty() ? QJsonDocument() : QJsonDocument::fromJson(rawPins);
+        if (doc.isArray())
+        {
+            for (const QJsonValue& val : doc.array())
+            {
+                if (val.isObject())
+                    m_pinnedItems.append(val.toObject().toVariantMap());
+            }
+        }
+        if (m_pinnedItems.isEmpty())
+        {
+            const auto addDefault = [this](const QString& title, const QStringList& uri, const QString& iconKey) {
+                QVariantMap m;
+                m.insert(QStringLiteral("title"), title);
+                m.insert(QStringLiteral("uri"), uri);
+                m.insert(QStringLiteral("iconKey"), iconKey);
+                m_pinnedItems.append(m);
+            };
+            addDefault(QStringLiteral("Home"), { QStringLiteral("mc"), QStringLiteral("home") }, QStringLiteral("home"));
+            addDefault(QStringLiteral("Video"), { QStringLiteral("mc"), QStringLiteral("video") }, QStringLiteral("topbar_video"));
+            addDefault(QStringLiteral("Music"), { QStringLiteral("mc"), QStringLiteral("music") }, QStringLiteral("topbar_music"));
+            addDefault(QStringLiteral("Browse"), { QStringLiteral("mc"), QStringLiteral("network") }, QStringLiteral("topbar_network"));
+        }
+    }
 
     const auto colorSchemeIndex = getSettings()->value( "MainWindow/color-scheme-index", 0 ).toInt();
     m_colorScheme->setCurrentIndex(colorSchemeIndex);
@@ -551,6 +626,25 @@ void MainCtx::sendHotkey(Qt::Key key , Qt::KeyboardModifiers modifiers)
     QKeyEvent event(QEvent::KeyPress, key, modifiers );
     int vlckey = qtEventToVLCKey(&event);
     var_SetInteger(vlc_object_instance(p_intf), "key-pressed", vlckey);
+
+    if (m_showShortcutInOsd
+        && key != Qt::Key_unknown
+        && key != Qt::Key_Shift
+        && key != Qt::Key_Control
+        && key != Qt::Key_Alt
+        && key != Qt::Key_Meta
+        && key != Qt::Key_AltGr
+        && key != Qt::Key_Super_L
+        && key != Qt::Key_Super_R)
+    {
+        const QString text = QKeySequence(QKeyCombination(modifiers, key)).toString(QKeySequence::NativeText);
+        if (!text.isEmpty())
+        {
+            m_lastShortcutOsd = text;
+            emit lastShortcutOsdChanged();
+            m_shortcutOsdTimer.start(1400);
+        }
+    }
 }
 
 void MainCtx::sendVLCHotkey(int vlcHotkey)
@@ -728,6 +822,179 @@ void MainCtx::setShowRemainingTime( bool show )
 {
     m_showRemainingTime = show;
     emit showRemainingTimeChanged(show);
+}
+
+QVariantList MainCtx::getAccentPresets() const
+{
+    return {
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("default")}, {QStringLiteral("name"), qtr("VLC Orange")}, {QStringLiteral("hex"), QStringLiteral("#FF8800")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#EF4444")}, {QStringLiteral("name"), qtr("Coral Red")},  {QStringLiteral("hex"), QStringLiteral("#EF4444")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#F59E0B")}, {QStringLiteral("name"), qtr("Amber Gold")}, {QStringLiteral("hex"), QStringLiteral("#F59E0B")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#10B981")}, {QStringLiteral("name"), qtr("Emerald")},    {QStringLiteral("hex"), QStringLiteral("#10B981")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#14B8A6")}, {QStringLiteral("name"), qtr("Teal")},       {QStringLiteral("hex"), QStringLiteral("#14B8A6")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#3B82F6")}, {QStringLiteral("name"), qtr("Sky Blue")},   {QStringLiteral("hex"), QStringLiteral("#3B82F6")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#6366F1")}, {QStringLiteral("name"), qtr("Indigo")},     {QStringLiteral("hex"), QStringLiteral("#6366F1")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#8B5CF6")}, {QStringLiteral("name"), qtr("Violet")},     {QStringLiteral("hex"), QStringLiteral("#8B5CF6")}},
+        QVariantMap{{QStringLiteral("id"), QStringLiteral("#EC4899")}, {QStringLiteral("name"), qtr("Rose")},       {QStringLiteral("hex"), QStringLiteral("#EC4899")}},
+    };
+}
+
+void MainCtx::setAccentColor(const QString& color)
+{
+    const QString trimmed = color.trimmed();
+    QString normalized;
+    if (trimmed.isEmpty() || trimmed.compare(QLatin1String("default"), Qt::CaseInsensitive) == 0)
+    {
+        normalized = QStringLiteral("default");
+    }
+    else if (trimmed.compare(QLatin1String("system"), Qt::CaseInsensitive) == 0)
+    {
+        normalized = QStringLiteral("system");
+    }
+    else
+    {
+        const QColor parsed = QColor::fromString(trimmed);
+        if (!parsed.isValid())
+            return;
+        normalized = parsed.name(QColor::HexRgb);
+    }
+
+    if (m_accentColor == normalized)
+        return;
+
+    m_accentColor = normalized;
+    config_PutPsz("qt-accent-color", qtu(normalized));
+    config_SaveConfigFile(p_intf);
+    emit accentColorChanged();
+}
+
+void MainCtx::setInspectorOpen(bool open)
+{
+    if (m_inspectorOpen == open)
+        return;
+    m_inspectorOpen = open;
+    if (open && m_bookmarksDrawerOpen)
+    {
+        m_bookmarksDrawerOpen = false;
+        emit bookmarksDrawerOpenChanged();
+    }
+    emit inspectorOpenChanged();
+}
+
+void MainCtx::setInspectorTab(int tab)
+{
+    const int clamped = qBound(0, tab, 3);
+    if (m_inspectorTab == clamped)
+        return;
+    m_inspectorTab = clamped;
+    emit inspectorTabChanged();
+}
+
+void MainCtx::openInspector(int tab)
+{
+    setInspectorTab(tab);
+    setInspectorOpen(true);
+}
+
+void MainCtx::setBookmarksDrawerOpen(bool open)
+{
+    if (m_bookmarksDrawerOpen == open)
+        return;
+    m_bookmarksDrawerOpen = open;
+    if (open && m_inspectorOpen)
+    {
+        m_inspectorOpen = false;
+        emit inspectorOpenChanged();
+    }
+    emit bookmarksDrawerOpenChanged();
+}
+
+void MainCtx::setCompactLibraryOpen(bool open)
+{
+    if (m_compactLibraryOpen == open)
+        return;
+    m_compactLibraryOpen = open;
+    emit compactLibraryOpenChanged();
+}
+
+void MainCtx::setSettingsOpen(bool open)
+{
+    if (m_settingsOpen == open)
+        return;
+    m_settingsOpen = open;
+    emit settingsOpenChanged();
+}
+
+void MainCtx::setShowSeekWaveform(bool show)
+{
+    if (m_showSeekWaveform == show)
+        return;
+    m_showSeekWaveform = show;
+    getSettings()->setValue(QStringLiteral("Redesign/show-seek-waveform"), show);
+    emit showSeekWaveformChanged();
+}
+
+void MainCtx::setShowSubtitleTimeline(bool show)
+{
+    if (m_showSubtitleTimeline == show)
+        return;
+    m_showSubtitleTimeline = show;
+    getSettings()->setValue(QStringLiteral("Redesign/show-subtitle-timeline"), show);
+    emit showSubtitleTimelineChanged();
+}
+
+void MainCtx::setShowMediaMetadata(bool show)
+{
+    if (m_showMediaMetadata == show)
+        return;
+    m_showMediaMetadata = show;
+    getSettings()->setValue(QStringLiteral("Redesign/show-media-metadata"), show);
+    emit showMediaMetadataChanged();
+}
+
+void MainCtx::setShowShortcutInOsd(bool show)
+{
+    if (m_showShortcutInOsd == show)
+        return;
+    m_showShortcutInOsd = show;
+    getSettings()->setValue(QStringLiteral("Redesign/show-shortcut-osd"), show);
+    if (!show && !m_lastShortcutOsd.isEmpty())
+    {
+        m_lastShortcutOsd.clear();
+        emit lastShortcutOsdChanged();
+    }
+    emit showShortcutInOsdChanged();
+}
+
+void MainCtx::togglePinnedItem(const QString& title, const QStringList& uri, const QString& iconKey)
+{
+    for (int i = 0; i < m_pinnedItems.size(); ++i)
+    {
+        if (m_pinnedItems.at(i).toMap().value(QStringLiteral("uri")).toStringList() == uri)
+        {
+            m_pinnedItems.removeAt(i);
+            QJsonArray arr;
+            for (const QVariant& item : std::as_const(m_pinnedItems))
+                arr.append(QJsonObject::fromVariantMap(item.toMap()));
+            getSettings()->setValue(QStringLiteral("Redesign/PinnedItemsJson"),
+                                    QJsonDocument(arr).toJson(QJsonDocument::Compact));
+            emit pinnedItemsChanged();
+            return;
+        }
+    }
+
+    QVariantMap entry;
+    entry.insert(QStringLiteral("title"), title);
+    entry.insert(QStringLiteral("uri"), uri);
+    entry.insert(QStringLiteral("iconKey"), iconKey);
+    m_pinnedItems.append(entry);
+
+    QJsonArray arr;
+    for (const QVariant& item : std::as_const(m_pinnedItems))
+        arr.append(QJsonObject::fromVariantMap(item.toMap()));
+    getSettings()->setValue(QStringLiteral("Redesign/PinnedItemsJson"),
+                            QJsonDocument(arr).toJson(QJsonDocument::Compact));
+    emit pinnedItemsChanged();
 }
 
 void MainCtx::setGridView(bool asGrid)

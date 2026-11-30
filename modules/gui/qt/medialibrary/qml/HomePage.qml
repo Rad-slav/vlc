@@ -18,12 +18,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  ******************************************************************************/
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Window
 import QtQuick.Templates as T
 
 import VLC.MediaLibrary
 
 import VLC.MainInterface
+import VLC.Dialogs
 import VLC.Widgets as Widgets
 import VLC.Util
 import VLC.Style
@@ -34,8 +36,10 @@ Widgets.PageExt {
     property var pagePrefix: [] // behave like a Page
 
     property var sortModel: [
-        { text: qsTr("Alphabetic"), criteria: "title" },
-        { text: qsTr("Duration"), criteria: "duration" }
+        { text: qsTr("Alphabetic"), criteria: "title"     },
+        { text: qsTr("Duration"),   criteria: "duration"  },
+        { text: qsTr("Date added"), criteria: "insertion" },
+        { text: qsTr("Play count"), criteria: "playcount" }
     ]
 
     title: qsTr("Home")
@@ -186,6 +190,71 @@ Widgets.PageExt {
 
             Navigation.parentItem: root
             Navigation.upItem: coneNButtons
+
+            Item {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                visible: true
+                implicitHeight: quickDashboardRow.implicitHeight + VLCStyle.margin_normal
+                height: visible ? implicitHeight : 0
+
+                RowLayout {
+                    id: quickDashboardRow
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: flickable._hasMedias ? newVideoRow.contentLeftMargin : VLCStyle.margin_large
+                    anchors.rightMargin: flickable._hasMedias ? newVideoRow.contentLeftMargin : VLCStyle.margin_large
+                    spacing: VLCStyle.margin_small
+
+                    Widgets.ButtonExt {
+                        text: qsTr("Open Folder...")
+                        iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+                        onClicked: DialogsProvider.PLOpenDir()
+                    }
+
+                    Widgets.ButtonExt {
+                        text: qsTr("Network Stream...")
+                        iconTxt: VLCIcons.topbar_network
+                        onClicked: DialogsProvider.openNetDialog()
+                    }
+
+                    Widgets.ButtonExt {
+                        text: qsTr("Appearance & Settings")
+                        iconTxt: VLCIcons.settings
+                        onClicked: MainCtx.settingsOpen = true
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Row {
+                        spacing: VLCStyle.margin_xxsmall
+
+                        Repeater {
+                            model: MainCtx.accentPresets
+                            delegate: T.AbstractButton {
+                                required property var modelData
+                                readonly property bool isSelected: MainCtx.accentColor === modelData.id
+                                width: VLCStyle.dp(18, VLCStyle.scale)
+                                height: VLCStyle.dp(18, VLCStyle.scale)
+                                hoverEnabled: true
+                                onClicked: MainCtx.accentColor = modelData.id
+
+                                T.ToolTip.visible: hovered
+                                T.ToolTip.delay: VLCStyle.delayToolTipAppear
+                                T.ToolTip.text: modelData.name
+
+                                background: Rectangle {
+                                    radius: VLCStyle.radius_small
+                                    color: modelData.hex
+                                    border.width: isSelected ? VLCStyle.dp(2, VLCStyle.scale) : VLCStyle.dp(1, VLCStyle.scale)
+                                    border.color: isSelected ? theme.fg.primary : Qt.alpha("#000000", 0.25)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             Widgets.ViewHeader {
                 visible: continueWatchingRow.visible

@@ -149,6 +149,8 @@ libqt_plugin_la_SOURCES = \
 	dialogs/preferences/preferences.hpp \
 	dialogs/preferences/preferences_widgets.cpp \
 	dialogs/preferences/preferences_widgets.hpp \
+	dialogs/preferences/settings_controller.cpp \
+	dialogs/preferences/settings_controller.hpp \
 	dialogs/preferences/simple_preferences.cpp \
 	dialogs/preferences/simple_preferences.hpp \
 	dialogs/sout/convert.cpp dialogs/sout/convert.hpp \
@@ -291,6 +293,7 @@ libqt_plugin_la_SOURCES = \
 	player/delay_estimator.hpp \
 	player/player_controller.cpp player/player_controller.hpp player/player_controller_p.hpp \
 	player/player_controlbar_model.cpp player/player_controlbar_model.hpp \
+	player/player_inspector_controller.cpp player/player_inspector_controller.hpp \
 	player/control_list_model.cpp player/control_list_model.hpp \
 	player/control_list_filter.cpp \
 	player/control_list_filter.hpp \
@@ -443,6 +446,7 @@ nodist_libqt_plugin_la_SOURCES = \
 	dialogs/preferences/expert_view.moc.cpp \
 	dialogs/preferences/preferences.moc.cpp \
 	dialogs/preferences/preferences_widgets.moc.cpp \
+	dialogs/preferences/settings_controller.moc.cpp \
 	dialogs/preferences/simple_preferences.moc.cpp \
 	dialogs/sout/convert.moc.cpp \
 	dialogs/sout/profile_selector.moc.cpp \
@@ -502,6 +506,7 @@ nodist_libqt_plugin_la_SOURCES = \
 	player/input_models.moc.cpp \
 	player/player_controller.moc.cpp \
 	player/player_controlbar_model.moc.cpp \
+	player/player_inspector_controller.moc.cpp \
 	player/control_list_model.moc.cpp \
 	player/control_list_filter.moc.cpp \
 	playlist/playlist_controller.moc.cpp \
@@ -1059,6 +1064,7 @@ libqml_module_dialogs_a_QML = \
 	dialogs/dialogs/qml/CustomDialog.qml \
 	dialogs/dialogs/qml/Dialogs.qml \
 	dialogs/dialogs/qml/ModalDialog.qml \
+	dialogs/dialogs/qml/SettingsDialog.qml \
 	dialogs/dialogs/qml/WindowDialog.qml \
 	dialogs/toolbar/qml/EditorDNDDelegate.qml \
 	dialogs/toolbar/qml/EditorDNDView.qml\
@@ -1188,8 +1194,12 @@ libqml_module_player_a_ModulePath = VLC/Player
 libqml_module_player_a_CXXFLAGS = $(libqt_plugin_la_CXXFLAGS)
 libqml_module_player_a_CPPFLAGS = $(libqt_plugin_la_CPPFLAGS)
 libqml_module_player_a_QML = \
+	player/qml/BookmarksChaptersPanel.qml \
+	player/qml/CompactLibraryDrawer.qml \
 	player/qml/ControlBar.qml \
+	player/qml/MediaMetadataOverlay.qml \
 	player/qml/PlaybackSpeed.qml \
+	player/qml/PlayerInspectorPanel.qml \
 	player/qml/LyricsFlickable.qml \
 	player/qml/MiniPlayer.qml \
 	player/qml/PIPPlayer.qml \
@@ -1226,6 +1236,7 @@ libqml_module_playercontrols_a_QML = \
 	player/qml/controlbarcontrols/ArtworkInfoWidget.qml \
 	player/qml/controlbarcontrols/AspectRatioWidget.qml \
 	player/qml/controlbarcontrols/AtoBButton.qml \
+	player/qml/controlbarcontrols/AudioTrackButton.qml \
 	player/qml/controlbarcontrols/BackButton.qml \
 	player/qml/controlbarcontrols/BookmarkButton.qml \
 	player/qml/controlbarcontrols/ChapterNextButton.qml \
@@ -1238,6 +1249,7 @@ libqml_module_playercontrols_a_QML = \
 	player/qml/controlbarcontrols/FramePrevButton.qml \
 	player/qml/controlbarcontrols/FullscreenButton.qml \
 	player/qml/controlbarcontrols/InfoButton.qml \
+	player/qml/controlbarcontrols/InspectorButton.qml \
 	player/qml/controlbarcontrols/LangButton.qml \
 	player/qml/controlbarcontrols/LoopButton.qml \
 	player/qml/controlbarcontrols/MenuButton.qml \
@@ -1245,6 +1257,7 @@ libqml_module_playercontrols_a_QML = \
 	player/qml/controlbarcontrols/NavigationWidget.qml \
 	player/qml/controlbarcontrols/NextButton.qml \
 	player/qml/controlbarcontrols/OpenButton.qml \
+	player/qml/controlbarcontrols/PipButton.qml \
 	player/qml/controlbarcontrols/PlaybackSpeedButton.qml \
 	player/qml/controlbarcontrols/PlayButton.qml \
 	player/qml/controlbarcontrols/PlayerSwitchButton.qml \
@@ -1262,10 +1275,12 @@ libqml_module_playercontrols_a_QML = \
 	player/qml/controlbarcontrols/SnapshotButton.qml \
 	player/qml/controlbarcontrols/SpacerWidget.qml \
 	player/qml/controlbarcontrols/StopButton.qml \
+	player/qml/controlbarcontrols/SubtitleButton.qml \
 	player/qml/controlbarcontrols/TeletextButton.qml \
 	player/qml/controlbarcontrols/TeletextColorButton.qml \
 	player/qml/controlbarcontrols/TeletextWidget.qml \
 	player/qml/controlbarcontrols/VolumeWidget.qml \
+	player/qml/controlbarcontrols/VolumeWidgetCone.qml \
 	player/qml/controlbarcontrols/VolumeWidgetLegacy.qml \
 	player/qml/controlbarcontrols/Fallback.qml
 libqml_module_playercontrols_a_Singleton_QML =

@@ -104,6 +104,8 @@ vlc_ml_sorting_criteria_t MLVideoModel::nameToCriteria(QByteArray name) const
         {QByteArrayLiteral("duration"), VLC_ML_SORTING_DURATION},
         {QByteArrayLiteral("playcount"), VLC_ML_SORTING_PLAYCOUNT},
         {QByteArrayLiteral("insertion"), VLC_ML_SORTING_INSERTIONDATE},
+        {QByteArrayLiteral("last_modified"), VLC_ML_SORTING_LASTMODIFICATIONDATE},
+        {QByteArrayLiteral("filesize"), VLC_ML_SORTING_FILESIZE},
     }.value(name, VLC_ML_SORTING_DEFAULT);
 }
 
