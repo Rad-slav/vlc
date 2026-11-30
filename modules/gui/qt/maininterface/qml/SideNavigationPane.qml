@@ -322,6 +322,8 @@ T.Pane {
                     delegate: SideNavigationDelegate {
                         required property var modelData
 
+                        AccessibleCompat.id: "pinned_" + modelData.title
+
                         readonly property bool isMlUri: modelData.uri.length > 1
                                                         && (modelData.uri[1] === "video" || modelData.uri[1] === "music")
 
@@ -347,6 +349,8 @@ T.Pane {
 
             SideNavigationDelegate {
                 id: quickOpenButton
+
+                AccessibleCompat.id: "quickOpenButton"
 
                 Layout.fillWidth: true
                 Layout.preferredHeight: VLCStyle.buttonHeightNavigationPane

@@ -29,7 +29,11 @@ VolumeWidget {
 
     slider.implicitWidth: VLCStyle.dp(92, VLCStyle.scale)
     slider.opacity: 1.0
-    slider.handle: null
+    slider.handle: Item {
+        visible: false
+        implicitWidth: 0
+        implicitHeight: 0
+    }
     tickMark.visible: false
 
     slider.background: Item {

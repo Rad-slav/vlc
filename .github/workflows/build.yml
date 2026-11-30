@@ -57,6 +57,24 @@ jobs:
                 cat build-meson/meson-logs/testlog.txt || true
                 exit 1
               }
+
+              mkdir -p /tmp/ci-vlc-cfg
+              rm -f /tmp/ci-vlc-smoke.log
+              timeout 12 env QT_QPA_PLATFORM=offscreen \
+                QT_LOGGING_RULES="qt.qml.*=true;qt.quick.*=true;default.warning=true" \
+                XDG_CONFIG_HOME=/tmp/ci-vlc-cfg \
+                ./build-meson/bin/vlc-static --ignore-config --no-qt-privacy-ask -I qt --qt-compositor=dummy \
+                --file-logging --logfile=/tmp/ci-vlc-smoke.log --logmode=text --log-verbose=3 -vv || true
+              if [ -f /tmp/ci-vlc-smoke.log ]; then
+                echo "=== QML Smoke Check ==="
+                grep -iE "qml|qt warning|qt error|MainInterface|MainDisplay|MiniPlayer|ControlBar" /tmp/ci-vlc-smoke.log | head -n 60 || true
+                if grep -E "Cannot assign to non-existent property|Type .* unavailable|is not a type|ReferenceError|TypeError" /tmp/ci-vlc-smoke.log; then
+                  echo "FATAL QML runtime error detected!"
+                  exit 1
+                fi
+              else
+                echo "WARNING: smoke log not produced"
+              fi
             '
 
   win64-package:

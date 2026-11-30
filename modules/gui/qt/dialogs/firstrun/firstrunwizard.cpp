@@ -142,14 +142,14 @@ FirstRunWizard::FirstRunWizard( qt_intf_t *_p_intf, QWidget *parent)
         };
         static constexpr SwatchDef kSwatches[] = {
             { "default", "VLC Orange", "#FF8800" },
-            { "coral",   "Coral Red",  "#EF4444" },
-            { "amber",   "Amber Gold", "#F59E0B" },
-            { "emerald", "Emerald",    "#10B981" },
-            { "teal",    "Teal",       "#14B8A6" },
-            { "sky",     "Sky Blue",   "#3B82F6" },
-            { "indigo",  "Indigo",     "#6366F1" },
-            { "violet",  "Violet",     "#8B5CF6" },
-            { "rose",    "Rose",       "#EC4899" },
+            { "#EF4444", "Coral Red",  "#EF4444" },
+            { "#F59E0B", "Amber Gold", "#F59E0B" },
+            { "#10B981", "Emerald",    "#10B981" },
+            { "#14B8A6", "Teal",       "#14B8A6" },
+            { "#3B82F6", "Sky Blue",   "#3B82F6" },
+            { "#6366F1", "Indigo",     "#6366F1" },
+            { "#8B5CF6", "Violet",     "#8B5CF6" },
+            { "#EC4899", "Rose",       "#EC4899" },
         };
 
         auto* accentContainer = new QWidget( ui.colorSchemePage );

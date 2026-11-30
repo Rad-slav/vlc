@@ -194,7 +194,7 @@ Widgets.PageExt {
             Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
-                visible: flickable._hasMedias
+                visible: true
                 implicitHeight: quickDashboardRow.implicitHeight + VLCStyle.margin_normal
                 height: visible ? implicitHeight : 0
 
@@ -203,8 +203,8 @@ Widgets.PageExt {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.leftMargin: newVideoRow.contentLeftMargin
-                    anchors.rightMargin: newVideoRow.contentLeftMargin
+                    anchors.leftMargin: flickable._hasMedias ? newVideoRow.contentLeftMargin : VLCStyle.margin_large
+                    anchors.rightMargin: flickable._hasMedias ? newVideoRow.contentLeftMargin : VLCStyle.margin_large
                     spacing: VLCStyle.margin_small
 
                     Widgets.ButtonExt {
@@ -234,11 +234,11 @@ Widgets.PageExt {
                             model: MainCtx.accentPresets
                             delegate: T.AbstractButton {
                                 required property var modelData
-                                readonly property bool isSelected: MainCtx.accentColor === modelData.key
+                                readonly property bool isSelected: MainCtx.accentColor === modelData.id
                                 width: VLCStyle.dp(18, VLCStyle.scale)
                                 height: VLCStyle.dp(18, VLCStyle.scale)
                                 hoverEnabled: true
-                                onClicked: MainCtx.accentColor = modelData.key
+                                onClicked: MainCtx.accentColor = modelData.id
 
                                 T.ToolTip.visible: hovered
                                 T.ToolTip.delay: VLCStyle.delayToolTipAppear

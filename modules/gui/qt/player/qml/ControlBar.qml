@@ -102,7 +102,6 @@ T.Pane {
     TextMetrics {
         id: timeTextMetrics
         font.family: VLCStyle.fontFamilyMono
-        font.styleHint: Font.Monospace
         font.pixelSize: (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? VLCStyle.fontSize_small
                                                                                        : VLCStyle.fontSize_normal
         text: {

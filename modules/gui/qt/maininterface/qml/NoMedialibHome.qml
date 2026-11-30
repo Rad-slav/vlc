@@ -194,11 +194,11 @@ FocusScope {
                     delegate: T.AbstractButton {
                         required property var modelData
 
-                        readonly property bool isSelected: MainCtx.accentColor === modelData.key
+                        readonly property bool isSelected: MainCtx.accentColor === modelData.id
                         width: VLCStyle.dp(22, VLCStyle.scale)
                         height: VLCStyle.dp(22, VLCStyle.scale)
                         hoverEnabled: true
-                        onClicked: MainCtx.accentColor = modelData.key
+                        onClicked: MainCtx.accentColor = modelData.id
 
                         T.ToolTip.visible: hovered
                         T.ToolTip.delay: VLCStyle.delayToolTipAppear
