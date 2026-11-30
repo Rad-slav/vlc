@@ -128,6 +128,7 @@ class MainCtx : public QObject
     Q_PROPERTY(bool showMediaMetadata READ showMediaMetadata WRITE setShowMediaMetadata NOTIFY showMediaMetadataChanged FINAL)
     Q_PROPERTY(bool showShortcutInOsd READ showShortcutInOsd WRITE setShowShortcutInOsd NOTIFY showShortcutInOsdChanged FINAL)
     Q_PROPERTY(QString lastShortcutOsd READ lastShortcutOsd NOTIFY lastShortcutOsdChanged FINAL)
+    Q_PROPERTY(QVariantList pinnedItems READ pinnedItems NOTIFY pinnedItemsChanged FINAL)
     Q_PROPERTY(PlayerInspectorController* inspectorController READ inspectorController CONSTANT FINAL)
     Q_PROPERTY(bool hasVLM READ hasVLM CONSTANT FINAL)
     Q_PROPERTY(bool clientSideDecoration READ useClientSideDecoration NOTIFY useClientSideDecorationChanged FINAL)
@@ -271,6 +272,8 @@ public:
     inline bool showMediaMetadata() const { return m_showMediaMetadata; }
     inline bool showShortcutInOsd() const { return m_showShortcutInOsd; }
     inline QString lastShortcutOsd() const { return m_lastShortcutOsd; }
+    inline QVariantList pinnedItems() const { return m_pinnedItems; }
+    Q_INVOKABLE void togglePinnedItem(const QString& title, const QStringList& uri, const QString& iconKey);
     inline PlayerInspectorController* inspectorController() const { return m_inspectorController; }
     Q_INVOKABLE void openInspector(int tab = 0);
     bool hasVLM() const;
@@ -491,6 +494,7 @@ protected:
     bool                 m_showShortcutInOsd = true;
     QString              m_lastShortcutOsd;
     QTimer               m_shortcutOsdTimer;
+    QVariantList         m_pinnedItems;
     PlayerInspectorController* m_inspectorController = nullptr;
     bool                 m_windowTitlebar = true;
     // NOTE: Ideally this should be a QVLCBool.
@@ -638,6 +642,7 @@ signals:
     void showMediaMetadataChanged();
     void showShortcutInOsdChanged();
     void lastShortcutOsdChanged();
+    void pinnedItemsChanged();
     void useClientSideDecorationChanged();
     void hasToolbarMenuChanged();
 

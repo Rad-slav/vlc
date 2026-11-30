@@ -263,6 +263,106 @@ T.Pane {
                 }
             }
 
+            ColumnLayout {
+                id: pinnedSection
+
+                property bool collapsed: false
+
+                Layout.fillWidth: true
+                spacing: VLCStyle.dp(2, VLCStyle.scale)
+                visible: root.delegateShowText
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: root.safeAreaLeftMargin + VLCStyle.margin_small
+                    Layout.rightMargin: root.safeAreaRightMargin + VLCStyle.margin_small
+                    Layout.preferredHeight: VLCStyle.dp(1, VLCStyle.scale)
+                    color: theme.separator
+                }
+
+                T.AbstractButton {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: VLCStyle.dp(26, VLCStyle.scale)
+                    Layout.leftMargin: root.safeAreaLeftMargin + VLCStyle.margin_xsmall
+                    Layout.rightMargin: root.safeAreaRightMargin + VLCStyle.margin_xsmall
+                    hoverEnabled: true
+                    onClicked: pinnedSection.collapsed = !pinnedSection.collapsed
+
+                    background: Rectangle {
+                        radius: VLCStyle.radius_small
+                        color: parent.hovered ? theme.bg.secondary : "transparent"
+                    }
+
+                    contentItem: RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: VLCStyle.margin_xsmall
+                        anchors.rightMargin: VLCStyle.margin_xsmall
+                        spacing: VLCStyle.margin_xsmall
+
+                        T.Label {
+                            Layout.fillWidth: true
+                            text: qsTr("PINNED")
+                            font.family: VLCStyle.fontFamilyUI
+                            font.pixelSize: VLCStyle.dp(10, VLCStyle.scale)
+                            font.weight: Font.Bold
+                            color: theme.fg.secondary
+                        }
+
+                        Widgets.IconLabel {
+                            text: pinnedSection.collapsed ? VLCIcons.ic_fluent_chevron_right_24 : VLCIcons.ic_fluent_chevron_down_24
+                            font.pixelSize: VLCStyle.dp(12, VLCStyle.scale)
+                            color: theme.fg.secondary
+                        }
+                    }
+                }
+
+                Repeater {
+                    model: pinnedSection.collapsed ? [] : MainCtx.pinnedItems
+
+                    delegate: SideNavigationDelegate {
+                        required property var modelData
+
+                        readonly property bool isMlUri: modelData.uri.length > 1
+                                                        && (modelData.uri[1] === "video" || modelData.uri[1] === "music")
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: visible ? VLCStyle.dp(32, VLCStyle.scale) : 0
+                        visible: !isMlUri || MainCtx.mediaLibraryAvailable
+
+                        leftPadding: root.safeAreaLeftMargin + VLCStyle.margin_small
+                        rightPadding: root.safeAreaRightMargin
+                        leftInset: root.safeAreaLeftMargin + implicitLeftInset
+                        rightInset: root.safeAreaRightMargin + implicitRightInset
+
+                        iconTxt: VLCIcons[modelData.iconKey] ?? VLCIcons.bookmark
+                        text: modelData.title
+                        showText: root.delegateShowText
+                        highlighted: History.match(History.viewPath, modelData.uri)
+                        checked: highlighted
+
+                        onClicked: root.itemClicked(modelData.uri, this)
+                    }
+                }
+            }
+
+            SideNavigationDelegate {
+                id: quickOpenButton
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: VLCStyle.buttonHeightNavigationPane
+
+                leftPadding: root.safeAreaLeftMargin + VLCStyle.margin_xsmall
+                rightPadding: root.safeAreaRightMargin
+                leftInset: root.safeAreaLeftMargin + implicitLeftInset
+                rightInset: root.safeAreaRightMargin + implicitRightInset
+
+                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+                text: qsTr("Open File...")
+                showText: root.delegateShowText
+
+                onClicked: DialogsProvider.simpleOpenDialog()
+            }
+
             Loader {
                 id: loaderUpdateButton
 
@@ -522,11 +622,11 @@ T.Pane {
                 iconTxt: VLCIcons.settings
                 text: qsTr("Preferences")
 
-                checked: DialogsProvider.prefsDialogVisible
+                checked: MainCtx.settingsOpen || DialogsProvider.prefsDialogVisible
 
                 showText: root.delegateShowText
 
-                onClicked: DialogsProvider.prefsDialog()
+                onClicked: MainCtx.settingsOpen = true
 
                 //SideNavigationDelegate is an ItemDelegate and has NoFocus by default
                 focusPolicy: Qt.StrongFocus

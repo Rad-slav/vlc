@@ -145,10 +145,11 @@ T.Pane {
 
                     Layout.fillWidth: true
 
-                    text: qsTr("Play Queue")
+                    text: qsTr("Queue")
                     color: theme.fg.primary
-                    font.weight: Font.Bold
-                    font.pixelSize: VLCStyle.dp(24, VLCStyle.scale)
+                    font.family: VLCStyle.fontFamilyUI
+                    font.weight: Font.DemiBold
+                    font.pixelSize: VLCStyle.dp(22, VLCStyle.scale)
                 }
 
                 Widgets.SortControl {
@@ -592,27 +593,28 @@ T.Pane {
 
                     text: (listView.proxyModel &&
                            listView.model === listView.proxyModel &&
-                           listView.count !== root.model.count) ? qsTr("No results")
-                                                                : qsTr("No content yet")
+                           listView.count !== root.model.count) ? qsTr("No matching queued items")
+                                                                : qsTr("Your queue is empty")
 
                     color: label.color
-
-                    font.pixelSize: VLCStyle.fontSize_xxlarge
+                    font.family: VLCStyle.fontFamilyUI
+                    font.weight: Font.DemiBold
+                    font.pixelSize: VLCStyle.fontSize_large
                 }
 
                 T.Label {
-                    anchors.topMargin: VLCStyle.margin_normal
+                    anchors.topMargin: VLCStyle.margin_small
 
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
 
-                    text: qsTr("Drag & Drop some content here!")
+                    text: qsTr("Drag & drop media here or open a file to begin")
                     visible: (listView.proxyModel && listView.model === listView.proxyModel) ? (listView.count === root.model.count)
                                                                                              : true
 
-                    color: label.color
-
-                    font.pixelSize: VLCStyle.fontSize_large
+                    color: theme.fg.secondary
+                    font.family: VLCStyle.fontFamilyUI
+                    font.pixelSize: VLCStyle.fontSize_normal
                 }
             }
         }

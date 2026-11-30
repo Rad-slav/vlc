@@ -16,9 +16,13 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
 import QtQuick
+import QtQuick.Layouts
+import QtQuick.Templates as T
 import QtQuick.Window
 
 import VLC.MainInterface
+import VLC.Dialogs
+import VLC.Widgets as Widgets
 import VLC.Util
 import VLC.Style
 
@@ -133,11 +137,82 @@ FocusScope {
     }
 
 
-    ConeNButtons {
-        focus: true
-
+    ColumnLayout {
         anchors.centerIn: root
+        width: Math.min(root.width - VLCStyle.margin_xxlarge * 2, VLCStyle.dp(560, VLCStyle.scale))
+        spacing: VLCStyle.margin_large
 
-        Navigation.parentItem: root
+        ConeNButtons {
+            focus: true
+            Layout.alignment: Qt.AlignHCenter
+            Navigation.parentItem: root
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignHCenter
+            spacing: VLCStyle.margin_xsmall
+
+            Widgets.ButtonExt {
+                text: qsTr("Open Folder...")
+                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+                onClicked: DialogsProvider.PLOpenDir()
+            }
+
+            Widgets.ButtonExt {
+                text: qsTr("Network Stream...")
+                iconTxt: VLCIcons.topbar_network
+                onClicked: DialogsProvider.openNetDialog()
+            }
+
+            Widgets.ButtonExt {
+                text: qsTr("Settings")
+                iconTxt: VLCIcons.settings
+                onClicked: MainCtx.settingsOpen = true
+            }
+        }
+
+        ColumnLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: VLCStyle.margin_xsmall
+
+            T.Label {
+                Layout.alignment: Qt.AlignHCenter
+                text: qsTr("Accent Theme")
+                font.family: VLCStyle.fontFamilyUI
+                font.pixelSize: VLCStyle.dp(11, VLCStyle.scale)
+                font.weight: Font.Medium
+                color: theme.fg.secondary
+            }
+
+            Row {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: VLCStyle.margin_xsmall
+
+                Repeater {
+                    model: MainCtx.accentPresets
+                    delegate: T.AbstractButton {
+                        required property var modelData
+
+                        readonly property bool isSelected: MainCtx.accentColor === modelData.key
+                        width: VLCStyle.dp(22, VLCStyle.scale)
+                        height: VLCStyle.dp(22, VLCStyle.scale)
+                        hoverEnabled: true
+                        onClicked: MainCtx.accentColor = modelData.key
+
+                        T.ToolTip.visible: hovered
+                        T.ToolTip.delay: VLCStyle.delayToolTipAppear
+                        T.ToolTip.text: modelData.name
+
+                        background: Rectangle {
+                            radius: VLCStyle.radius_small
+                            color: modelData.hex
+                            border.width: isSelected ? VLCStyle.dp(2, VLCStyle.scale) : VLCStyle.dp(1, VLCStyle.scale)
+                            border.color: isSelected ? theme.fg.primary : Qt.alpha("#000000", 0.25)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

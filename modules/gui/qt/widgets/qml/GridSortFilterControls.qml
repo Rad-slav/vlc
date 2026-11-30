@@ -9,26 +9,56 @@ NavigableRow {
     id: root
 
     spacing: VLCStyle.margin_normal
-    enabled: gridListBtn.visible || sortControl.visible || searchBox.visible
+    enabled: gridListSegment.visible || sortControl.visible || searchBox.visible
 
     property SortMenu sortMenu: null
     required property SortCtx sort
     required property SearchCtx search
 
+    readonly property ColorContext colorContext: ColorContext {
+        id: theme
+        colorSet: ColorContext.Window
+    }
 
-    //TODO: visible value of root.sort.available and MainCtx.hasGridListMode is initialised correctly but on first load still shows up
-    IconToolButton {
-        id: gridListBtn
+    Rectangle {
+        id: gridListSegment
 
         visible: MainCtx.hasGridListMode
-
         enabled: visible
-        width: VLCStyle.bannerButton_width
         height: VLCStyle.bannerButton_height
-        font.pixelSize: VLCStyle.icon_banner
-        text: MainCtx.gridView ? VLCIcons.list : VLCIcons.grid
-        description: qsTr("List/Grid")
-        onClicked: MainCtx.gridView = !MainCtx.gridView
+        width: segmentRow.implicitWidth + VLCStyle.dp(4, VLCStyle.scale)
+        radius: VLCStyle.radius_normal
+        color: theme.bg.secondary
+        border.width: VLCStyle.dp(1, VLCStyle.scale)
+        border.color: theme.border
+
+        Row {
+            id: segmentRow
+            anchors.centerIn: parent
+            spacing: VLCStyle.dp(2, VLCStyle.scale)
+
+            IconToolButton {
+                id: gridModeBtn
+                width: VLCStyle.dp(28, VLCStyle.scale)
+                height: VLCStyle.dp(26, VLCStyle.scale)
+                font.pixelSize: VLCStyle.icon_small
+                text: VLCIcons.grid
+                checked: MainCtx.gridView
+                description: qsTr("Grid View")
+                onClicked: MainCtx.gridView = true
+            }
+
+            IconToolButton {
+                id: listModeBtn
+                width: VLCStyle.dp(28, VLCStyle.scale)
+                height: VLCStyle.dp(26, VLCStyle.scale)
+                font.pixelSize: VLCStyle.icon_small
+                text: VLCIcons.list
+                checked: !MainCtx.gridView
+                description: qsTr("List View")
+                onClicked: MainCtx.gridView = false
+            }
+        }
     }
 
     SortControl {

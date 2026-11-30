@@ -701,6 +701,17 @@ FocusScope {
                                     blurRadius: VLCStyle.dp(14, VLCStyle.scale)
                                 }
                             }
+
+                            Rectangle {
+                                anchors.centerIn: cover
+                                width: cover.paintedWidth
+                                height: cover.paintedHeight
+                                visible: cover.paintedWidth > 0 && cover.paintedHeight > 0
+                                radius: VLCStyle.radius_large
+                                color: "transparent"
+                                border.width: VLCStyle.dp(1, VLCStyle.scale)
+                                border.color: Qt.alpha(centerTheme.fg.primary, 0.14)
+                            }
                         }
 
                         Widgets.SubtitleLabel {
@@ -716,6 +727,8 @@ FocusScope {
                             }
 
                             text: Player.album
+                            font.family: VLCStyle.fontFamilyUI
+                            font.weight: Font.DemiBold
                             font.pixelSize: VLCStyle.fontSize_xxlarge
                             horizontalAlignment: Text.AlignHCenter
                             color: centerTheme.fg.primary
@@ -741,9 +754,10 @@ FocusScope {
                             }
 
                             text: Player.artist
-                            font.weight: Font.Light
+                            font.family: VLCStyle.fontFamilyUI
+                            font.weight: Font.Medium
                             horizontalAlignment: Text.AlignHCenter
-                            color: centerTheme.fg.primary
+                            color: centerTheme.fg.secondary
                             Accessible.description: qsTr("artist")
 
                             property bool componentCompleted: false

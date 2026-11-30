@@ -62,6 +62,9 @@
 #include "dialogs/help/help.hpp"
 
 #include <QColor>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeyEvent>
 #include <QKeySequence>
 
@@ -531,6 +534,34 @@ void MainCtx::loadFromSettingsImpl(const bool callSignals)
     loadFromSettings(m_showMediaMetadata, QStringLiteral("Redesign/show-media-metadata"), false, this, &MainCtx::showMediaMetadataChanged);
     loadFromSettings(m_showShortcutInOsd, QStringLiteral("Redesign/show-shortcut-osd"), true, this, &MainCtx::showShortcutInOsdChanged);
 
+    {
+        m_pinnedItems.clear();
+        const QByteArray rawPins = getSettings()->value(QStringLiteral("Redesign/PinnedItemsJson")).toByteArray();
+        const QJsonDocument doc = rawPins.isEmpty() ? QJsonDocument() : QJsonDocument::fromJson(rawPins);
+        if (doc.isArray())
+        {
+            for (const QJsonValue& val : doc.array())
+            {
+                if (val.isObject())
+                    m_pinnedItems.append(val.toObject().toVariantMap());
+            }
+        }
+        if (m_pinnedItems.isEmpty())
+        {
+            const auto addDefault = [this](const QString& title, const QStringList& uri, const QString& iconKey) {
+                QVariantMap m;
+                m.insert(QStringLiteral("title"), title);
+                m.insert(QStringLiteral("uri"), uri);
+                m.insert(QStringLiteral("iconKey"), iconKey);
+                m_pinnedItems.append(m);
+            };
+            addDefault(QStringLiteral("Home"), { QStringLiteral("mc"), QStringLiteral("home") }, QStringLiteral("home"));
+            addDefault(QStringLiteral("Video"), { QStringLiteral("mc"), QStringLiteral("video") }, QStringLiteral("topbar_video"));
+            addDefault(QStringLiteral("Music"), { QStringLiteral("mc"), QStringLiteral("music") }, QStringLiteral("topbar_music"));
+            addDefault(QStringLiteral("Browse"), { QStringLiteral("mc"), QStringLiteral("network") }, QStringLiteral("topbar_network"));
+        }
+    }
+
     const auto colorSchemeIndex = getSettings()->value( "MainWindow/color-scheme-index", 0 ).toInt();
     m_colorScheme->setCurrentIndex(colorSchemeIndex);
 
@@ -920,6 +951,37 @@ void MainCtx::setShowShortcutInOsd(bool show)
         emit lastShortcutOsdChanged();
     }
     emit showShortcutInOsdChanged();
+}
+
+void MainCtx::togglePinnedItem(const QString& title, const QStringList& uri, const QString& iconKey)
+{
+    for (int i = 0; i < m_pinnedItems.size(); ++i)
+    {
+        if (m_pinnedItems.at(i).toMap().value(QStringLiteral("uri")).toStringList() == uri)
+        {
+            m_pinnedItems.removeAt(i);
+            QJsonArray arr;
+            for (const QVariant& item : std::as_const(m_pinnedItems))
+                arr.append(QJsonObject::fromVariantMap(item.toMap()));
+            getSettings()->setValue(QStringLiteral("Redesign/PinnedItemsJson"),
+                                    QJsonDocument(arr).toJson(QJsonDocument::Compact));
+            emit pinnedItemsChanged();
+            return;
+        }
+    }
+
+    QVariantMap entry;
+    entry.insert(QStringLiteral("title"), title);
+    entry.insert(QStringLiteral("uri"), uri);
+    entry.insert(QStringLiteral("iconKey"), iconKey);
+    m_pinnedItems.append(entry);
+
+    QJsonArray arr;
+    for (const QVariant& item : std::as_const(m_pinnedItems))
+        arr.append(QJsonObject::fromVariantMap(item.toMap()));
+    getSettings()->setValue(QStringLiteral("Redesign/PinnedItemsJson"),
+                            QJsonDocument(arr).toJson(QJsonDocument::Compact));
+    emit pinnedItemsChanged();
 }
 
 void MainCtx::setGridView(bool asGrid)
