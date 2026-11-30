@@ -33,11 +33,14 @@ jobs:
       - name: Build and test with Meson in VideoLAN Debian container
         run: |
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp/ci-home \
             -v "${{ github.workspace }}:/work" \
             -w /work \
             registry.videolan.org/vlc-debian-unstable:20260611225331 \
             bash -lc '
               set -euxo pipefail
+              mkdir -p "$HOME"
               git config --global --add safe.directory /work
               export NCPU=$(nproc)
               ( cd extras/tools && ./bootstrap && make -j"$NCPU" --output-sync=recurse )
@@ -75,11 +78,14 @@ jobs:
         run: |
           mkdir -p "${{ github.workspace }}/ci-artifacts"
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp/ci-home \
             -v "${{ github.workspace }}:/work" \
             -w /work \
             registry.videolan.org/vlc-debian-win64-posix:20261109074440 \
             bash -lc '
               set -euxo pipefail
+              mkdir -p "$HOME"
               git config --global --add safe.directory /work
               export NCPU=$(nproc)
               export VLC_CONTRIB_SHA="$(extras/ci/get-contrib-sha.sh win64)"
