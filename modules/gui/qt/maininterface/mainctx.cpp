@@ -533,10 +533,19 @@ void MainCtx::loadFromSettingsImpl(const bool callSignals)
 
     loadFromSettings(m_lyricsMode, "MainWindow/lyrics-mode", true, this, &MainCtx::lyricsModeChanged);
 
-    loadFromSettings(m_showSeekWaveform, "Redesign/show-seek-waveform", true, this, &MainCtx::showSeekWaveformChanged);
-    loadFromSettings(m_showSubtitleTimeline, "Redesign/show-subtitle-timeline", false, this, &MainCtx::showSubtitleTimelineChanged);
-    loadFromSettings(m_showMediaMetadata, "Redesign/show-media-metadata", false, this, &MainCtx::showMediaMetadataChanged);
-    loadFromSettings(m_showShortcutInOsd, "Redesign/show-shortcut-osd", true, this, &MainCtx::showShortcutInOsdChanged);
+    const auto loadBoolSetting = [this, callSignals](bool& variable, const QString& name, bool defaultValue, auto signal) {
+        const bool value = getSettings()->value(name, defaultValue).toBool();
+        if (value == variable)
+            return;
+        variable = value;
+        if (callSignals && signal)
+            (this->*signal)();
+    };
+
+    loadBoolSetting(m_showSeekWaveform, QStringLiteral("Redesign/show-seek-waveform"), true, &MainCtx::showSeekWaveformChanged);
+    loadBoolSetting(m_showSubtitleTimeline, QStringLiteral("Redesign/show-subtitle-timeline"), false, &MainCtx::showSubtitleTimelineChanged);
+    loadBoolSetting(m_showMediaMetadata, QStringLiteral("Redesign/show-media-metadata"), false, &MainCtx::showMediaMetadataChanged);
+    loadBoolSetting(m_showShortcutInOsd, QStringLiteral("Redesign/show-shortcut-osd"), true, &MainCtx::showShortcutInOsdChanged);
 
     {
         m_pinnedItems.clear();
