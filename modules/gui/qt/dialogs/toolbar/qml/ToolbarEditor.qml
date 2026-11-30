@@ -90,20 +90,23 @@ Item {
 
             TextMetrics {
                 id: leftMetric
-                text: qsTr("L   E   F   T")
-                font.pixelSize: VLCStyle.fontSize_xxlarge
+                text: qsTr("Left")
+                font.family: VLCStyle.fontFamilyUI
+                font.pixelSize: VLCStyle.fontSize_large
             }
 
             TextMetrics {
                 id: centerMetric
-                text: qsTr("C   E   N   T   E   R")
-                font.pixelSize: VLCStyle.fontSize_xxlarge
+                text: qsTr("Center")
+                font.family: VLCStyle.fontFamilyUI
+                font.pixelSize: VLCStyle.fontSize_large
             }
 
             TextMetrics {
                 id: rightMetric
-                text: qsTr("R   I   G   H   T")
-                font.pixelSize: VLCStyle.fontSize_xxlarge
+                text: qsTr("Right")
+                font.family: VLCStyle.fontFamilyUI
+                font.pixelSize: VLCStyle.fontSize_large
             }
 
             Repeater {
@@ -191,13 +194,35 @@ Item {
                             readonly property int count: item?.count ?? 0
 
                             sourceComponent: Rectangle {
-                                color: theme.bg.primary
+                                color: dndView.containsDrag ? theme.accent.alpha(0.10) : theme.bg.primary
+                                radius: VLCStyle.radius_normal
 
-                                border.color: theme.border
-                                border.width: VLCStyle.border
+                                border.color: dndView.containsDrag ? theme.accent : theme.border
+                                border.width: dndView.containsDrag ? VLCStyle.dp(2, VLCStyle.scale) : VLCStyle.border
                                 border.pixelAligned: (radius < Number.EPSILON)
 
                                 property alias count: dndView.count
+
+                                Canvas {
+                                    anchors.fill: parent
+                                    anchors.margins: VLCStyle.dp(3, VLCStyle.scale)
+                                    visible: count === 0
+                                    onVisibleChanged: if (visible) requestPaint()
+                                    onWidthChanged: if (visible) requestPaint()
+                                    onHeightChanged: if (visible) requestPaint()
+                                    onPaint: {
+                                        const ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        if (width < 8 || height < 8)
+                                            return
+                                        ctx.save()
+                                        ctx.setLineDash([4, 4])
+                                        ctx.lineWidth = 1
+                                        ctx.strokeStyle = Qt.alpha(theme.fg.secondary, 0.35).toString()
+                                        ctx.strokeRect(1, 1, width - 2, height - 2)
+                                        ctx.restore()
+                                    }
+                                }
 
                                 Connections {
                                     target: root
@@ -240,7 +265,9 @@ Item {
 
                                         text: repeater.getMetric(index).text
                                         verticalAlignment: Text.AlignVCenter
-                                        font.pixelSize: VLCStyle.fontSize_xxlarge
+                                        font.family: VLCStyle.fontFamilyUI
+                                        font.pixelSize: VLCStyle.fontSize_large
+                                        font.weight: Font.Medium
                                         color: theme.fg.secondary
                                         horizontalAlignment: Text.AlignHCenter
                                         visible: (count === 0)

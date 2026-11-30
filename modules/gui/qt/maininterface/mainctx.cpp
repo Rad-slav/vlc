@@ -50,6 +50,7 @@
 #include "playlist/playlist_controller.hpp"
 #include "player/player_controller.hpp"
 #include "player/player_inspector_controller.hpp"
+#include "dialogs/preferences/settings_controller.hpp"
 
 #include "dialogs/dialogs_provider.hpp"
 #include "dialogs/systray/systray.hpp"
@@ -66,6 +67,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeyEvent>
+
+#include <utility>
 #include <QKeySequence>
 
 #include <QUrl>
@@ -194,6 +197,7 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
     m_playqueuePanel = new SidePanelCtx(this);
     m_navigationPanel = new SidePanelCtx(this);
     m_inspectorController = new PlayerInspectorController(p_intf, this);
+    m_settingsController = new SettingsController(p_intf, this);
 
     m_shortcutOsdTimer.setSingleShot(true);
     connect(&m_shortcutOsdTimer, &QTimer::timeout, this, [this]() {

@@ -39,6 +39,7 @@ Q_MOC_INCLUDE( "maininterface/videosurface.hpp" )
 Q_MOC_INCLUDE( "medialibrary/medialib.hpp" )
 Q_MOC_INCLUDE( "player/player_controller.hpp" )
 Q_MOC_INCLUDE( "player/player_inspector_controller.hpp" )
+Q_MOC_INCLUDE( "dialogs/preferences/settings_controller.hpp" )
 Q_MOC_INCLUDE( "util/color_scheme_model.hpp" )
 #ifdef UPDATE_CHECK
 Q_MOC_INCLUDE( "dialogs/help/help.hpp" )
@@ -63,6 +64,7 @@ struct vlc_window;
 class VideoSurfaceProvider;
 class ControlbarProfileModel;
 class PlayerInspectorController;
+class SettingsController;
 class SearchCtx;
 class SortCtx;
 class VLCSystray;
@@ -130,6 +132,7 @@ class MainCtx : public QObject
     Q_PROPERTY(QString lastShortcutOsd READ lastShortcutOsd NOTIFY lastShortcutOsdChanged FINAL)
     Q_PROPERTY(QVariantList pinnedItems READ pinnedItems NOTIFY pinnedItemsChanged FINAL)
     Q_PROPERTY(PlayerInspectorController* inspectorController READ inspectorController CONSTANT FINAL)
+    Q_PROPERTY(SettingsController* settingsController READ settingsController CONSTANT FINAL)
     Q_PROPERTY(bool hasVLM READ hasVLM CONSTANT FINAL)
     Q_PROPERTY(bool clientSideDecoration READ useClientSideDecoration NOTIFY useClientSideDecorationChanged FINAL)
     Q_PROPERTY(bool hasFirstrun READ hasFirstrun CONSTANT FINAL)
@@ -275,6 +278,7 @@ public:
     inline QVariantList pinnedItems() const { return m_pinnedItems; }
     Q_INVOKABLE void togglePinnedItem(const QString& title, const QStringList& uri, const QString& iconKey);
     inline PlayerInspectorController* inspectorController() const { return m_inspectorController; }
+    inline SettingsController* settingsController() const { return m_settingsController; }
     Q_INVOKABLE void openInspector(int tab = 0);
     bool hasVLM() const;
     bool useClientSideDecoration() const;
@@ -496,6 +500,7 @@ protected:
     QTimer               m_shortcutOsdTimer;
     QVariantList         m_pinnedItems;
     PlayerInspectorController* m_inspectorController = nullptr;
+    SettingsController*  m_settingsController = nullptr;
     bool                 m_windowTitlebar = true;
     // NOTE: Ideally this should be a QVLCBool.
     bool                 m_hasToolbarMenu = false;

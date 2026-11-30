@@ -24,7 +24,13 @@
 
 #include <QPushButton>
 #include <QButtonGroup>
+#include <QCheckBox>
 #include <QFileDialog>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QTableWidget>
+#include <QVBoxLayout>
 
 #include <vlc_common.h>
 #include <vlc_configuration.h>
@@ -126,6 +132,108 @@ FirstRunWizard::FirstRunWizard( qt_intf_t *_p_intf, QWidget *parent)
     connect( ui.layoutGroup, qOverload<QAbstractButton*>( &QButtonGroup::buttonClicked ), this, &FirstRunWizard::updateLayoutLabel );
     connect( layoutImages, qOverload<QAbstractButton*>( &QButtonGroup::buttonClicked ), this, &FirstRunWizard::imageLayoutClick );
     connect( this->button(QWizard::FinishButton), &QPushButton::clicked, this, &FirstRunWizard::finish );
+
+    /* Inject 9-accent swatch picker on Color Scheme page */
+    {
+        struct SwatchDef {
+            const char* key;
+            const char* name;
+            const char* hex;
+        };
+        static constexpr SwatchDef kSwatches[] = {
+            { "default", "VLC Orange", "#FF8800" },
+            { "coral",   "Coral Red",  "#EF4444" },
+            { "amber",   "Amber Gold", "#F59E0B" },
+            { "emerald", "Emerald",    "#10B981" },
+            { "teal",    "Teal",       "#14B8A6" },
+            { "sky",     "Sky Blue",   "#3B82F6" },
+            { "indigo",  "Indigo",     "#6366F1" },
+            { "violet",  "Violet",     "#8B5CF6" },
+            { "rose",    "Rose",       "#EC4899" },
+        };
+
+        auto* accentContainer = new QWidget( ui.colorSchemePage );
+        auto* accentVBox = new QVBoxLayout( accentContainer );
+        accentVBox->setContentsMargins( 0, 8, 0, 0 );
+        accentVBox->setSpacing( 6 );
+
+        auto* accentTitle = new QLabel( qtr( "Accent Color" ), accentContainer );
+        accentTitle->setAlignment( Qt::AlignCenter );
+        accentVBox->addWidget( accentTitle );
+
+        auto* swatchRow = new QHBoxLayout();
+        swatchRow->setSpacing( 8 );
+        swatchRow->addStretch();
+
+        accentGroup = new QButtonGroup( this );
+        accentGroup->setExclusive( true );
+
+        for ( const auto& sw : kSwatches )
+        {
+            auto* btn = new QPushButton( accentContainer );
+            btn->setCheckable( true );
+            btn->setFixedSize( 24, 24 );
+            btn->setToolTip( QString::fromLatin1( sw.name ) );
+            btn->setProperty( "accentKey", QString::fromLatin1( sw.key ) );
+            const QString hex = QString::fromLatin1( sw.hex );
+            btn->setStyleSheet(
+                QStringLiteral( "QPushButton { background-color: %1; border-radius: 5px; border: 1px solid rgba(128,128,128,0.45); }"
+                                "QPushButton:checked { border: 2px solid palette(window-text); }" ).arg( hex ) );
+            if ( QString::fromLatin1( sw.key ) == selectedAccent )
+                btn->setChecked( true );
+            accentGroup->addButton( btn );
+            swatchRow->addWidget( btn );
+        }
+        swatchRow->addStretch();
+        accentVBox->addLayout( swatchRow );
+        ui.gridLayout_3->addWidget( accentContainer, 6, 0, 1, 3 );
+
+        connect( accentGroup, qOverload<QAbstractButton*>( &QButtonGroup::buttonClicked ), this, [this]( QAbstractButton* btn ) {
+            selectedAccent = btn->property( "accentKey" ).toString();
+            if ( p_intf && p_intf->p_mi )
+                p_intf->p_mi->setAccentColor( selectedAccent );
+        } );
+    }
+
+    /* Add Essential Keyboard Shortcuts onboarding page */
+    {
+        auto* shortcutsPage = new QWizardPage( this );
+        shortcutsPage->setTitle( qtr( "Essential Keyboard Shortcuts" ) );
+        shortcutsPage->setSubTitle( qtr( "Quick keys to control playback, drawers, and interface modes." ) );
+
+        auto* layout = new QVBoxLayout( shortcutsPage );
+        auto* table = new QTableWidget( 8, 2, shortcutsPage );
+        table->setHorizontalHeaderLabels( { qtr( "Action" ), qtr( "Shortcut" ) } );
+        table->verticalHeader()->setVisible( false );
+        table->horizontalHeader()->setSectionResizeMode( 0, QHeaderView::Stretch );
+        table->horizontalHeader()->setSectionResizeMode( 1, QHeaderView::ResizeToContents );
+        table->setEditTriggers( QAbstractItemView::NoEditTriggers );
+        table->setSelectionMode( QAbstractItemView::NoSelection );
+
+        struct RowItem { const char* action; const char* key; };
+        static constexpr RowItem kRows[8] = {
+            { "Play / Pause",             "Space" },
+            { "Toggle Fullscreen",        "F  /  F11" },
+            { "Mute Audio",               "M" },
+            { "Seek Forward / Backward",  "Right / Left" },
+            { "Chapters & Bookmarks",     "Ctrl+B" },
+            { "Toggle Hide Interface",    "Ctrl+H" },
+            { "Toggle Play Queue",        "Ctrl+L" },
+            { "Settings & Appearance",    "Ctrl+P" },
+        };
+        for ( int r = 0; r < 8; ++r )
+        {
+            table->setItem( r, 0, new QTableWidgetItem( qtr( kRows[r].action ) ) );
+            table->setItem( r, 1, new QTableWidgetItem( QString::fromLatin1( kRows[r].key ) ) );
+        }
+        layout->addWidget( table );
+
+        shortcutOsdCheck = new QCheckBox( qtr( "Show pressed keyboard shortcuts on screen during playback" ), shortcutsPage );
+        shortcutOsdCheck->setChecked( true );
+        layout->addWidget( shortcutOsdCheck );
+
+        setPage( SHORTCUTS_PAGE, shortcutsPage );
+    }
 }
 
 /**
@@ -140,6 +248,9 @@ void FirstRunWizard::finish()
 
     /* Colour Page settings */
     p_intf->p_mi->getColorScheme()->setCurrentIndex( colorSchemeGroup->checkedId() );
+    p_intf->p_mi->setAccentColor( selectedAccent );
+    if ( shortcutOsdCheck )
+        p_intf->p_mi->setShowShortcutInOsd( shortcutOsdCheck->isChecked() );
 
     /* Layout Page settings */
     config_PutInt( "qt-menubar", ui.layoutGroup->checkedId() );
@@ -273,6 +384,9 @@ int FirstRunWizard::nextId() const
             return COLOR_SCHEME_PAGE;
         case COLOR_SCHEME_PAGE:
             return LAYOUT_PAGE;
+        case LAYOUT_PAGE:
+            return SHORTCUTS_PAGE;
+        case SHORTCUTS_PAGE:
         default:
             return -1;
     }
@@ -301,6 +415,19 @@ void FirstRunWizard::initializePage( int id )
             colorSchemeImages->setId( schemeImages.at(i), schemes.at(i).scheme );
             schemeButtons.at(i)->setText( schemes.at(i).text );
             if( !i ) updateColorLabel( schemeButtons.at(i) );
+        }
+
+        if ( accentGroup && p_intf && p_intf->p_mi )
+        {
+            selectedAccent = p_intf->p_mi->getAccentColor();
+            for ( QAbstractButton* btn : accentGroup->buttons() )
+            {
+                if ( btn->property( "accentKey" ).toString() == selectedAccent )
+                {
+                    btn->setChecked( true );
+                    break;
+                }
+            }
         }
     }
     else if ( id == FOLDER_PAGE )
