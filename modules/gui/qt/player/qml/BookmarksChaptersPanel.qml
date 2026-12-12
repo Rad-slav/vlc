@@ -30,7 +30,7 @@ import VLC.Util
 FocusScope {
     id: root
 
-    implicitWidth: VLCStyle.dp(320, VLCStyle.scale)
+    implicitWidth: VLCStyle.dp(340, VLCStyle.scale)
 
     property int activeTab: Player.hasChapters ? 0 : 1 // 0 = Chapters, 1 = Bookmarks
 
@@ -70,6 +70,7 @@ FocusScope {
                     Layout.fillWidth: true
                     text: qsTr("Chapters & Bookmarks")
                     font.family: VLCStyle.fontFamilyUI
+                    font.pixelSize: VLCStyle.fontSize_xlarge
                     font.weight: Font.DemiBold
                     color: theme.fg.primary
                 }
@@ -150,6 +151,10 @@ FocusScope {
 
                     width: ListView.view.width - VLCStyle.dp(6, VLCStyle.scale)
                     height: VLCStyle.dp(36, VLCStyle.scale)
+                    leftPadding: VLCStyle.margin_small
+                    rightPadding: VLCStyle.margin_small
+                    topPadding: 0
+                    bottomPadding: 0
                     hoverEnabled: true
                     onClicked: Player.chapters.selectChapter(index)
 
@@ -162,13 +167,11 @@ FocusScope {
                     }
 
                     contentItem: RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: VLCStyle.margin_small
-                        anchors.rightMargin: VLCStyle.margin_small
                         spacing: VLCStyle.margin_xsmall
 
                         T.Label {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
                             text: chapterTitle
                             elide: Text.ElideRight
                             font.family: VLCStyle.fontFamilyUI
@@ -178,6 +181,7 @@ FocusScope {
                         }
 
                         T.Label {
+                            Layout.alignment: Qt.AlignVCenter
                             text: chapterTime ? chapterTime.formatHMS() : ""
                             font.family: VLCStyle.fontFamilyMono
                             font.pixelSize: VLCStyle.dp(11, VLCStyle.scale)
@@ -234,6 +238,10 @@ FocusScope {
 
                         width: ListView.view.width - VLCStyle.dp(6, VLCStyle.scale)
                         height: VLCStyle.dp(40, VLCStyle.scale)
+                        leftPadding: VLCStyle.margin_small
+                        rightPadding: VLCStyle.margin_xxsmall
+                        topPadding: 0
+                        bottomPadding: 0
                         hoverEnabled: true
                         onClicked: MainCtx.inspectorController.seekToMs(modelData.timeMs)
 
@@ -243,12 +251,10 @@ FocusScope {
                         }
 
                         contentItem: RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: VLCStyle.margin_small
-                            anchors.rightMargin: VLCStyle.margin_xxsmall
                             spacing: VLCStyle.margin_xsmall
 
                             T.Label {
+                                Layout.alignment: Qt.AlignVCenter
                                 text: modelData.timeText
                                 font.family: VLCStyle.fontFamilyMono
                                 font.pixelSize: VLCStyle.dp(11, VLCStyle.scale)
@@ -257,6 +263,7 @@ FocusScope {
 
                             T.Label {
                                 Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
                                 text: modelData.label
                                 elide: Text.ElideRight
                                 font.family: VLCStyle.fontFamilyUI
@@ -265,6 +272,7 @@ FocusScope {
                             }
 
                             Widgets.IconToolButton {
+                                Layout.alignment: Qt.AlignVCenter
                                 text: VLCIcons.remove
                                 description: qsTr("Remove bookmark")
                                 onClicked: MainCtx.inspectorController.removeQuickBookmark(Player.url, modelData.id)

@@ -36,10 +36,10 @@ Widgets.IconToolButton {
     description: qsTr("Audio & Tracks")
     AccessibleCompat.id: "audioTrackButton"
 
-    checked: popup.visible
+    checked: Boolean(popup && popup.visible)
 
     onClicked: {
-        if (paintOnly)
+        if (paintOnly || !popup)
             return
         if (popup.visible)
             popup.close()
@@ -48,7 +48,7 @@ Widgets.IconToolButton {
     }
 
     function forceUnlock() {
-        if (popup.visible)
+        if (popup && popup.visible)
             popup.close()
     }
 
@@ -58,9 +58,13 @@ Widgets.IconToolButton {
         property int activeTab: 0 // 0 = Audio, 1 = Video Tracks
 
         width: VLCStyle.dp(296, VLCStyle.scale)
+        implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                                 implicitContentHeight + topPadding + bottomPadding)
         x: Math.round(root.width - width)
         y: -height - VLCStyle.margin_xsmall
         padding: VLCStyle.margin_small
+        focus: true
+        margins: MainCtx.windowExtendedMargin
         closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
         onOpened: {

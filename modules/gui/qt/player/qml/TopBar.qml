@@ -594,7 +594,7 @@ FocusScope{
 
             AccessibleCompat.id: "topBarMenuButton"
 
-            checked: quickMenuPopup.visible || contextMenu.shown
+            checked: Boolean(quickMenuPopup && quickMenuPopup.visible) || contextMenu.shown
 
             Navigation.parentItem: root
             Navigation.leftItem: fullscreenTopButton
@@ -615,7 +615,11 @@ FocusScope{
                 x: menuSelector.width - width
                 y: menuSelector.height + VLCStyle.margin_xxsmall
                 width: VLCStyle.dp(220, VLCStyle.scale)
+                implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                                         implicitContentHeight + topPadding + bottomPadding)
                 padding: VLCStyle.margin_xsmall
+                focus: true
+                margins: MainCtx.windowExtendedMargin
                 closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
                 onOpened: root.requestLockUnlockAutoHide(true)
@@ -707,7 +711,8 @@ FocusScope{
                 target: root
 
                 function onForceUnlock() {
-                    quickMenuPopup.close()
+                    if (quickMenuPopup && quickMenuPopup.visible)
+                        quickMenuPopup.close()
                     contextMenu.close()
                 }
             }

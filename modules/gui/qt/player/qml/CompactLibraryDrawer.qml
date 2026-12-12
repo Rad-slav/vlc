@@ -31,7 +31,7 @@ import VLC.Util
 FocusScope {
     id: root
 
-    implicitWidth: VLCStyle.dp(300, VLCStyle.scale)
+    implicitWidth: VLCStyle.dp(320, VLCStyle.scale)
 
     readonly property ColorContext colorContext: ColorContext {
         id: theme
@@ -74,6 +74,7 @@ FocusScope {
                     Layout.fillWidth: true
                     text: qsTr("Compact Library")
                     font.family: VLCStyle.fontFamilyUI
+                    font.pixelSize: VLCStyle.fontSize_xlarge
                     font.weight: Font.DemiBold
                     color: theme.fg.primary
                 }
@@ -126,6 +127,10 @@ FocusScope {
 
                     width: ListView.view.width - VLCStyle.dp(6, VLCStyle.scale)
                     height: VLCStyle.dp(42, VLCStyle.scale)
+                    leftPadding: VLCStyle.margin_small
+                    rightPadding: VLCStyle.margin_small
+                    topPadding: 0
+                    bottomPadding: 0
                     hoverEnabled: true
                     onClicked: MainPlaylistController.append([modelData.url], true)
 
@@ -139,13 +144,11 @@ FocusScope {
                     }
 
                     contentItem: RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: VLCStyle.margin_small
-                        anchors.rightMargin: VLCStyle.margin_small
                         spacing: VLCStyle.margin_xsmall
 
                         T.Label {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
                             text: modelData.name
                             elide: Text.ElideMiddle
                             font.family: VLCStyle.fontFamilyUI
@@ -155,6 +158,7 @@ FocusScope {
                         }
 
                         T.Label {
+                            Layout.alignment: Qt.AlignVCenter
                             text: modelData.sizeText
                             font.family: VLCStyle.fontFamilyMono
                             font.pixelSize: VLCStyle.dp(10, VLCStyle.scale)

@@ -195,11 +195,11 @@ Widgets.PageExt {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 visible: true
-                implicitHeight: quickDashboardRow.implicitHeight + VLCStyle.margin_normal
+                implicitHeight: quickDashboardFlow.implicitHeight + VLCStyle.margin_normal
                 height: visible ? implicitHeight : 0
 
-                RowLayout {
-                    id: quickDashboardRow
+                Flow {
+                    id: quickDashboardFlow
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -208,6 +208,7 @@ Widgets.PageExt {
                     spacing: VLCStyle.margin_small
 
                     Widgets.ButtonExt {
+                        id: openFolderBtn
                         text: qsTr("Open Folder...")
                         iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
                         onClicked: DialogsProvider.PLOpenDir()
@@ -225,30 +226,35 @@ Widgets.PageExt {
                         onClicked: MainCtx.settingsOpen = true
                     }
 
-                    Item { Layout.fillWidth: true }
+                    Item {
+                        width: swatchesRow.implicitWidth
+                        height: openFolderBtn.implicitHeight
 
-                    Row {
-                        spacing: VLCStyle.margin_xxsmall
+                        Row {
+                            id: swatchesRow
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: VLCStyle.margin_xxsmall
 
-                        Repeater {
-                            model: MainCtx.accentPresets
-                            delegate: T.AbstractButton {
-                                required property var modelData
-                                readonly property bool isSelected: MainCtx.accentColor === modelData.id
-                                width: VLCStyle.dp(18, VLCStyle.scale)
-                                height: VLCStyle.dp(18, VLCStyle.scale)
-                                hoverEnabled: true
-                                onClicked: MainCtx.accentColor = modelData.id
+                            Repeater {
+                                model: MainCtx.accentPresets
+                                delegate: T.AbstractButton {
+                                    required property var modelData
+                                    readonly property bool isSelected: MainCtx.accentColor === modelData.id
+                                    width: VLCStyle.dp(18, VLCStyle.scale)
+                                    height: VLCStyle.dp(18, VLCStyle.scale)
+                                    hoverEnabled: true
+                                    onClicked: MainCtx.accentColor = modelData.id
 
-                                T.ToolTip.visible: hovered
-                                T.ToolTip.delay: VLCStyle.delayToolTipAppear
-                                T.ToolTip.text: modelData.name
+                                    T.ToolTip.visible: hovered
+                                    T.ToolTip.delay: VLCStyle.delayToolTipAppear
+                                    T.ToolTip.text: modelData.name
 
-                                background: Rectangle {
-                                    radius: VLCStyle.radius_small
-                                    color: modelData.hex
-                                    border.width: isSelected ? VLCStyle.dp(2, VLCStyle.scale) : VLCStyle.dp(1, VLCStyle.scale)
-                                    border.color: isSelected ? theme.fg.primary : Qt.alpha("#000000", 0.25)
+                                    background: Rectangle {
+                                        radius: VLCStyle.radius_small
+                                        color: modelData.hex
+                                        border.width: isSelected ? VLCStyle.dp(2, VLCStyle.scale) : VLCStyle.dp(1, VLCStyle.scale)
+                                        border.color: isSelected ? theme.fg.primary : Qt.alpha("#000000", 0.25)
+                                    }
                                 }
                             }
                         }

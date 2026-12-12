@@ -36,10 +36,10 @@ Widgets.IconToolButton {
     description: qsTr("Subtitles")
     AccessibleCompat.id: "subtitleButton"
 
-    checked: popup.visible
+    checked: Boolean(popup && popup.visible)
 
     onClicked: {
-        if (paintOnly)
+        if (paintOnly || !popup)
             return
         if (popup.visible)
             popup.close()
@@ -48,7 +48,7 @@ Widgets.IconToolButton {
     }
 
     function forceUnlock() {
-        if (popup.visible)
+        if (popup && popup.visible)
             popup.close()
     }
 
@@ -56,9 +56,13 @@ Widgets.IconToolButton {
         id: popup
 
         width: VLCStyle.dp(276, VLCStyle.scale)
+        implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                                 implicitContentHeight + topPadding + bottomPadding)
         x: Math.round(root.width - width)
         y: -height - VLCStyle.margin_xsmall
         padding: VLCStyle.margin_small
+        focus: true
+        margins: MainCtx.windowExtendedMargin
         closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
         onOpened: {
