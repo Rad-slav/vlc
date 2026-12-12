@@ -38,6 +38,8 @@ Q_MOC_INCLUDE( "maininterface/mainctx_submodels.hpp" )
 Q_MOC_INCLUDE( "maininterface/videosurface.hpp" )
 Q_MOC_INCLUDE( "medialibrary/medialib.hpp" )
 Q_MOC_INCLUDE( "player/player_controller.hpp" )
+Q_MOC_INCLUDE( "player/player_inspector_controller.hpp" )
+Q_MOC_INCLUDE( "dialogs/preferences/settings_controller.hpp" )
 Q_MOC_INCLUDE( "util/color_scheme_model.hpp" )
 #ifdef UPDATE_CHECK
 Q_MOC_INCLUDE( "dialogs/help/help.hpp" )
@@ -61,6 +63,8 @@ class StandardPLPanel;
 struct vlc_window;
 class VideoSurfaceProvider;
 class ControlbarProfileModel;
+class PlayerInspectorController;
+class SettingsController;
 class SearchCtx;
 class SortCtx;
 class VLCSystray;
@@ -114,6 +118,21 @@ class MainCtx : public QObject
     Q_PROPERTY(bool hasGridListMode MEMBER m_hasGridListMode NOTIFY hasGridListModeChanged FINAL)
     Q_PROPERTY(Grouping grouping READ grouping WRITE setGrouping NOTIFY groupingChanged FINAL)
     Q_PROPERTY(ColorSchemeModel* colorScheme READ getColorScheme CONSTANT FINAL)
+    Q_PROPERTY(QString accentColor READ getAccentColor WRITE setAccentColor NOTIFY accentColorChanged FINAL)
+    Q_PROPERTY(QVariantList accentPresets READ getAccentPresets CONSTANT FINAL)
+    Q_PROPERTY(bool inspectorOpen READ isInspectorOpen WRITE setInspectorOpen NOTIFY inspectorOpenChanged FINAL)
+    Q_PROPERTY(int inspectorTab READ inspectorTab WRITE setInspectorTab NOTIFY inspectorTabChanged FINAL)
+    Q_PROPERTY(bool bookmarksDrawerOpen READ isBookmarksDrawerOpen WRITE setBookmarksDrawerOpen NOTIFY bookmarksDrawerOpenChanged FINAL)
+    Q_PROPERTY(bool compactLibraryOpen READ isCompactLibraryOpen WRITE setCompactLibraryOpen NOTIFY compactLibraryOpenChanged FINAL)
+    Q_PROPERTY(bool settingsOpen READ isSettingsOpen WRITE setSettingsOpen NOTIFY settingsOpenChanged FINAL)
+    Q_PROPERTY(bool showSeekWaveform READ showSeekWaveform WRITE setShowSeekWaveform NOTIFY showSeekWaveformChanged FINAL)
+    Q_PROPERTY(bool showSubtitleTimeline READ showSubtitleTimeline WRITE setShowSubtitleTimeline NOTIFY showSubtitleTimelineChanged FINAL)
+    Q_PROPERTY(bool showMediaMetadata READ showMediaMetadata WRITE setShowMediaMetadata NOTIFY showMediaMetadataChanged FINAL)
+    Q_PROPERTY(bool showShortcutInOsd READ showShortcutInOsd WRITE setShowShortcutInOsd NOTIFY showShortcutInOsdChanged FINAL)
+    Q_PROPERTY(QString lastShortcutOsd READ lastShortcutOsd NOTIFY lastShortcutOsdChanged FINAL)
+    Q_PROPERTY(QVariantList pinnedItems READ pinnedItems NOTIFY pinnedItemsChanged FINAL)
+    Q_PROPERTY(PlayerInspectorController* inspectorController READ inspectorController CONSTANT FINAL)
+    Q_PROPERTY(SettingsController* settingsController READ settingsController CONSTANT FINAL)
     Q_PROPERTY(bool hasVLM READ hasVLM CONSTANT FINAL)
     Q_PROPERTY(bool clientSideDecoration READ useClientSideDecoration NOTIFY useClientSideDecorationChanged FINAL)
     Q_PROPERTY(bool hasFirstrun READ hasFirstrun CONSTANT FINAL)
@@ -243,6 +262,24 @@ public:
     inline bool albumSections() const { return m_albumSections; }
     inline bool lyricsMode() const { return m_lyricsMode; }
     inline ColorSchemeModel* getColorScheme() const { return m_colorScheme; }
+    inline QString getAccentColor() const { return m_accentColor; }
+    QVariantList getAccentPresets() const;
+
+    inline bool isInspectorOpen() const { return m_inspectorOpen; }
+    inline int inspectorTab() const { return m_inspectorTab; }
+    inline bool isBookmarksDrawerOpen() const { return m_bookmarksDrawerOpen; }
+    inline bool isCompactLibraryOpen() const { return m_compactLibraryOpen; }
+    inline bool isSettingsOpen() const { return m_settingsOpen; }
+    inline bool showSeekWaveform() const { return m_showSeekWaveform; }
+    inline bool showSubtitleTimeline() const { return m_showSubtitleTimeline; }
+    inline bool showMediaMetadata() const { return m_showMediaMetadata; }
+    inline bool showShortcutInOsd() const { return m_showShortcutInOsd; }
+    inline QString lastShortcutOsd() const { return m_lastShortcutOsd; }
+    inline QVariantList pinnedItems() const { return m_pinnedItems; }
+    Q_INVOKABLE void togglePinnedItem(const QString& title, const QStringList& uri, const QString& iconKey);
+    inline PlayerInspectorController* inspectorController() const { return m_inspectorController; }
+    inline SettingsController* settingsController() const { return m_settingsController; }
+    Q_INVOKABLE void openInspector(int tab = 0);
     bool hasVLM() const;
     bool useClientSideDecoration() const;
     bool hasFirstrun() const;
@@ -449,6 +486,21 @@ protected:
     bool                 m_hasGridListMode = false;
     Grouping             m_grouping = GROUPING_NONE;
     ColorSchemeModel*    m_colorScheme = nullptr;
+    QString              m_accentColor = QStringLiteral("default");
+    bool                 m_inspectorOpen = false;
+    int                  m_inspectorTab = 0;
+    bool                 m_bookmarksDrawerOpen = false;
+    bool                 m_compactLibraryOpen = false;
+    bool                 m_settingsOpen = false;
+    bool                 m_showSeekWaveform = true;
+    bool                 m_showSubtitleTimeline = false;
+    bool                 m_showMediaMetadata = false;
+    bool                 m_showShortcutInOsd = true;
+    QString              m_lastShortcutOsd;
+    QTimer               m_shortcutOsdTimer;
+    QVariantList         m_pinnedItems;
+    PlayerInspectorController* m_inspectorController = nullptr;
+    SettingsController*  m_settingsController = nullptr;
     bool                 m_windowTitlebar = true;
     // NOTE: Ideally this should be a QVLCBool.
     bool                 m_hasToolbarMenu = false;
@@ -518,6 +570,16 @@ public slots:
     void setPlayerPlaylistWidth( double factor );
     void setInterfaceAlwaysOnTop( bool );
     void setShowRemainingTime( bool );
+    void setAccentColor( const QString& color );
+    void setInspectorOpen( bool open );
+    void setInspectorTab( int tab );
+    void setBookmarksDrawerOpen( bool open );
+    void setCompactLibraryOpen( bool open );
+    void setSettingsOpen( bool open );
+    void setShowSeekWaveform( bool show );
+    void setShowSubtitleTimeline( bool show );
+    void setShowMediaMetadata( bool show );
+    void setShowShortcutInOsd( bool show );
     void setGridView( bool );
     void setGrouping( Grouping );
     void setAlbumSections( bool );
@@ -574,6 +636,18 @@ signals:
     void albumSectionsChanged( bool );
     void lyricsModeChanged( bool );
     void colorSchemeChanged( QString );
+    void accentColorChanged();
+    void inspectorOpenChanged();
+    void inspectorTabChanged();
+    void bookmarksDrawerOpenChanged();
+    void compactLibraryOpenChanged();
+    void settingsOpenChanged();
+    void showSeekWaveformChanged();
+    void showSubtitleTimelineChanged();
+    void showMediaMetadataChanged();
+    void showShortcutInOsdChanged();
+    void lastShortcutOsdChanged();
+    void pinnedItemsChanged();
     void useClientSideDecorationChanged();
     void hasToolbarMenuChanged();
 

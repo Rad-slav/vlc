@@ -328,6 +328,14 @@ Item {
         }
 
         Loader {
+            id: settingsOverlayLoader
+            z: 150
+            anchors.fill: parent
+            active: MainCtx.settingsOpen
+            source: "qrc:///qt/qml/VLC/Dialogs/SettingsDialog.qml"
+        }
+
+        Loader {
             active: {
                 const windowVisibility = MainCtx.intfMainWindow.visibility
                 return MainCtx.clientSideDecoration && !MainCtx.platformHandlesResizeWithCSD()

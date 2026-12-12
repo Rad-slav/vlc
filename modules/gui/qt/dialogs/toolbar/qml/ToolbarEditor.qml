@@ -90,20 +90,23 @@ Item {
 
             TextMetrics {
                 id: leftMetric
-                text: qsTr("L   E   F   T")
-                font.pixelSize: VLCStyle.fontSize_xxlarge
+                text: qsTr("Left")
+                font.family: VLCStyle.fontFamilyUI
+                font.pixelSize: VLCStyle.fontSize_large
             }
 
             TextMetrics {
                 id: centerMetric
-                text: qsTr("C   E   N   T   E   R")
-                font.pixelSize: VLCStyle.fontSize_xxlarge
+                text: qsTr("Center")
+                font.family: VLCStyle.fontFamilyUI
+                font.pixelSize: VLCStyle.fontSize_large
             }
 
             TextMetrics {
                 id: rightMetric
-                text: qsTr("R   I   G   H   T")
-                font.pixelSize: VLCStyle.fontSize_xxlarge
+                text: qsTr("Right")
+                font.family: VLCStyle.fontFamilyUI
+                font.pixelSize: VLCStyle.fontSize_large
             }
 
             Repeater {
@@ -191,13 +194,87 @@ Item {
                             readonly property int count: item?.count ?? 0
 
                             sourceComponent: Rectangle {
-                                color: theme.bg.primary
+                                color: dndView.containsDrag ? theme.accent.alpha(0.10) : theme.bg.primary
+                                radius: VLCStyle.radius_normal
 
-                                border.color: theme.border
-                                border.width: VLCStyle.border
+                                border.color: dndView.containsDrag ? theme.accent : theme.border
+                                border.width: dndView.containsDrag ? VLCStyle.dp(2, VLCStyle.scale) : VLCStyle.border
                                 border.pixelAligned: (radius < Number.EPSILON)
 
                                 property alias count: dndView.count
+
+                                Item {
+                                    id: dashedDropZone
+                                    anchors.fill: parent
+                                    anchors.margins: VLCStyle.dp(3, VLCStyle.scale)
+                                    visible: count === 0
+                                    clip: true
+
+                                    readonly property color dashColor: Qt.alpha(theme.fg.secondary, 0.35)
+                                    readonly property int dashLen: VLCStyle.dp(4, VLCStyle.scale)
+                                    readonly property int dashGap: VLCStyle.dp(4, VLCStyle.scale)
+                                    readonly property int dashThick: Math.max(1, VLCStyle.dp(1, VLCStyle.scale))
+
+                                    Row {
+                                        anchors.top: parent.top
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        spacing: dashedDropZone.dashGap
+                                        Repeater {
+                                            model: Math.max(0, Math.floor(dashedDropZone.width / Math.max(1, dashedDropZone.dashLen + dashedDropZone.dashGap)))
+                                            Rectangle {
+                                                width: dashedDropZone.dashLen
+                                                height: dashedDropZone.dashThick
+                                                color: dashedDropZone.dashColor
+                                            }
+                                        }
+                                    }
+
+                                    Row {
+                                        anchors.bottom: parent.bottom
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        spacing: dashedDropZone.dashGap
+                                        Repeater {
+                                            model: Math.max(0, Math.floor(dashedDropZone.width / Math.max(1, dashedDropZone.dashLen + dashedDropZone.dashGap)))
+                                            Rectangle {
+                                                width: dashedDropZone.dashLen
+                                                height: dashedDropZone.dashThick
+                                                color: dashedDropZone.dashColor
+                                            }
+                                        }
+                                    }
+
+                                    Column {
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.left: parent.left
+                                        spacing: dashedDropZone.dashGap
+                                        Repeater {
+                                            model: Math.max(0, Math.floor(dashedDropZone.height / Math.max(1, dashedDropZone.dashLen + dashedDropZone.dashGap)))
+                                            Rectangle {
+                                                width: dashedDropZone.dashThick
+                                                height: dashedDropZone.dashLen
+                                                color: dashedDropZone.dashColor
+                                            }
+                                        }
+                                    }
+
+                                    Column {
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.right: parent.right
+                                        spacing: dashedDropZone.dashGap
+                                        Repeater {
+                                            model: Math.max(0, Math.floor(dashedDropZone.height / Math.max(1, dashedDropZone.dashLen + dashedDropZone.dashGap)))
+                                            Rectangle {
+                                                width: dashedDropZone.dashThick
+                                                height: dashedDropZone.dashLen
+                                                color: dashedDropZone.dashColor
+                                            }
+                                        }
+                                    }
+                                }
 
                                 Connections {
                                     target: root
@@ -240,7 +317,9 @@ Item {
 
                                         text: repeater.getMetric(index).text
                                         verticalAlignment: Text.AlignVCenter
-                                        font.pixelSize: VLCStyle.fontSize_xxlarge
+                                        font.family: VLCStyle.fontFamilyUI
+                                        font.pixelSize: VLCStyle.fontSize_large
+                                        font.weight: Font.Medium
                                         color: theme.fg.secondary
                                         horizontalAlignment: Text.AlignHCenter
                                         visible: (count === 0)

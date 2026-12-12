@@ -26,6 +26,14 @@ QtObject {
 
     readonly property real scale: MainCtx.intfScaleFactor
 
+    // Typography & soft-rectangular geometry (Juxtopposed redesign tokens)
+    readonly property string fontFamilyUI: "Inter"
+    readonly property string fontFamilyMono: "DM Mono"
+
+    readonly property int radius_small: MainCtx.dp(4, scale)
+    readonly property int radius_normal: MainCtx.dp(6, scale)
+    readonly property int radius_large: MainCtx.dp(8, scale)
+
     readonly property FontMetrics fontMetrics_xxsmall  : FontMetrics { font.pixelSize: MainCtx.dp(6, scale);  }
     readonly property FontMetrics fontMetrics_xsmall   : FontMetrics { font.pixelSize: MainCtx.dp(8, scale);  }
     readonly property FontMetrics fontMetrics_small    : FontMetrics { font.pixelSize: MainCtx.dp(10, scale); }
@@ -175,7 +183,7 @@ QtObject {
     readonly property int button_width_normal: MainCtx.dp(96, scale)
     readonly property int button_width_large: MainCtx.dp(128, scale)
 
-    readonly property real button_radius: MainCtx.dp(4, scale)
+    readonly property real button_radius: MainCtx.dp(6, scale)
 
     readonly property int contextButton_width: icon_normal
     readonly property int contextButton_margin: margin_xxsmall
@@ -203,7 +211,7 @@ QtObject {
     readonly property int gridCover_video_height: ( gridCover_video_width * 10.0 ) / 16
     readonly property int gridCover_video_border: MainCtx.dp(4, scale)
 
-    readonly property int gridCover_radius: MainCtx.dp(4, scale)
+    readonly property int gridCover_radius: MainCtx.dp(6, scale)
 
     readonly property int expandCover_music_height: MainCtx.dp(171, scale)
     readonly property int expandCover_music_width: MainCtx.dp(171, scale)

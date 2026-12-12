@@ -17,12 +17,21 @@
  *****************************************************************************/
 import QtQuick
 
+import VLC.MainInterface
 import VLC.MediaLibrary
 import VLC.Dialogs
 import VLC.Menus
 
 Item {
-    ShortcutExt{ sequence:"Ctrl+B"; onActivated: DialogsProvider.bookmarksDialog() }
+    ShortcutExt {
+        sequence: "Ctrl+B"
+        onActivated: {
+            if (MainCtx.playerView)
+                MainCtx.bookmarksDrawerOpen = !MainCtx.bookmarksDrawerOpen
+            else
+                DialogsProvider.bookmarksDialog()
+        }
+    }
 
     MLRecentMediaModel {
         id: recentModel

@@ -25,6 +25,7 @@
 
 class MLFoldersEditor;
 class MLFoldersModel;
+class QCheckBox;
 
 class FirstRunWizard : public QWizard
 {
@@ -32,7 +33,7 @@ class FirstRunWizard : public QWizard
 
 public:
     explicit FirstRunWizard ( qt_intf_t*, QWidget* parent = nullptr );
-    enum { WELCOME_PAGE, FOLDER_PAGE, COLOR_SCHEME_PAGE, LAYOUT_PAGE };
+    enum { WELCOME_PAGE, FOLDER_PAGE, COLOR_SCHEME_PAGE, LAYOUT_PAGE, SHORTCUTS_PAGE };
     enum { MODERN, CLASSIC };
 
     void addDefaults();
@@ -53,6 +54,9 @@ private:
     QButtonGroup* colorSchemeGroup = nullptr;
     QButtonGroup* colorSchemeImages = nullptr;
     QButtonGroup* layoutImages = nullptr;
+    QButtonGroup* accentGroup = nullptr;
+    QCheckBox* shortcutOsdCheck = nullptr;
+    QString selectedAccent = QStringLiteral("default");
 
 private slots:
     void finish();
