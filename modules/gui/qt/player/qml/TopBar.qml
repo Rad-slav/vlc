@@ -614,7 +614,7 @@ FocusScope{
                 parent: menuSelector
                 x: menuSelector.width - width
                 y: menuSelector.height + VLCStyle.margin_xxsmall
-                width: VLCStyle.dp(220, VLCStyle.scale)
+                width: VLCStyle.dp(248, VLCStyle.scale)
                 implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                                          implicitContentHeight + topPadding + bottomPadding)
                 padding: VLCStyle.margin_xsmall
@@ -637,9 +637,11 @@ FocusScope{
 
                     Widgets.CheckedDelegate {
                         width: parent.width
+                        height: VLCStyle.dp(32, VLCStyle.scale)
                         text: qsTr("Hide Interface (Ctrl+H)")
                         checked: MainCtx.minimalView
                         font.family: VLCStyle.fontFamilyUI
+                        font.pixelSize: VLCStyle.fontSize_normal
                         onClicked: {
                             MainCtx.minimalView = !MainCtx.minimalView
                             quickMenuPopup.close()
@@ -648,9 +650,11 @@ FocusScope{
 
                     Widgets.CheckedDelegate {
                         width: parent.width
+                        height: VLCStyle.dp(32, VLCStyle.scale)
                         text: qsTr("Player Inspector")
                         checked: MainCtx.inspectorOpen
                         font.family: VLCStyle.fontFamilyUI
+                        font.pixelSize: VLCStyle.fontSize_normal
                         onClicked: {
                             MainCtx.inspectorOpen = !MainCtx.inspectorOpen
                             quickMenuPopup.close()
@@ -659,9 +663,11 @@ FocusScope{
 
                     Widgets.CheckedDelegate {
                         width: parent.width
+                        height: VLCStyle.dp(32, VLCStyle.scale)
                         text: qsTr("Bookmarks & Chapters")
                         checked: MainCtx.bookmarksDrawerOpen
                         font.family: VLCStyle.fontFamilyUI
+                        font.pixelSize: VLCStyle.fontSize_normal
                         onClicked: {
                             MainCtx.bookmarksDrawerOpen = !MainCtx.bookmarksDrawerOpen
                             quickMenuPopup.close()

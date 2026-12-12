@@ -191,7 +191,10 @@ FocusScope {
                             delegate: Widgets.CheckedDelegate {
                                 readonly property bool isModelChecked: model.checked
                                 width: ListView.view.width
+                                height: VLCStyle.dp(32, VLCStyle.scale)
                                 text: model.display
+                                font.family: VLCStyle.fontFamilyUI
+                                font.pixelSize: VLCStyle.fontSize_normal
                                 checked: model.checked
                                 onIsModelCheckedChanged: {
                                     if (model.checked !== checked)
